@@ -79,9 +79,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         _isLoading = false;
         if (response.error != null) {
           _error = response.error!.message;
-        } else if (response.notFoundIDs.isNotEmpty) {
+        } else if (response.notFoundIDs.isNotEmpty ||
+            response.productDetails.isEmpty) {
           _error =
-              'Bazı Pro ürünleri Google Play Console üzerinde bulunamadı. Ürün kimliklerini ve test yayınını kontrol et.';
+              'Pro ürünleri Google Play Console üzerinde bulunamadı. Ürün kimliklerini, abonelik temel planlarını ve test yayınını kontrol et.';
         }
       });
       await _refreshEntitlement();
@@ -351,7 +352,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   ),
                 ),
                 FilledButton(
-                  onPressed: product == null || _isPurchasing
+                  onPressed: product == null || _isPurchasing || !_auth.isConfigured
                       ? null
                       : () => _buy(product),
                   child: Text(_hasActivePro ? 'Planı değiştir' : 'Pro ol'),
@@ -422,12 +423,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                           .formatMediumDate(expiry))
                               : 'Ücretsiz planda varsayılan günlük 10, Pro planda varsayılan günlük 100 AI isteği.',
                         ),
-                        if (!signedIn) ...[
+                        if (!signedIn && _auth.isConfigured) ...[
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             onPressed: _signIn,
                             icon: const Icon(Icons.login_rounded),
                             label: const Text('Google ile giriş yap'),
+                          ),
+                        ],
+                        if (!_auth.isConfigured) ...[
+                          const SizedBox(height: 10),
+                          const Text(
+                            'Satın alma için önce Supabase ve Google OAuth bağlantısı kurulmalı.',
                           ),
                         ],
                       ],
