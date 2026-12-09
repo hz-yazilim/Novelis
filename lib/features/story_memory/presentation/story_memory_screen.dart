@@ -184,7 +184,7 @@ class _WorldNotesTabState extends State<_WorldNotesTab> {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _editNote,
+        onPressed: () => _editNote(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Not ekle'),
       ),
@@ -412,7 +412,7 @@ class _TimelineTabState extends State<_TimelineTab> {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _editEvent,
+        onPressed: () => _editEvent(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Olay ekle'),
       ),
