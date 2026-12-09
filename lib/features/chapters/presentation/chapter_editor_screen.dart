@@ -48,7 +48,8 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
   }
 
   void _enqueueSave(String text, {required bool createRevision}) {
-    if (text == _lastSavedText && !createRevision) return;
+    // Always queue the snapshot. An earlier write may still be in flight;
+    // the equality check must happen when this queued task actually executes.
     _saveQueue = _saveQueue.then((_) async {
       if (text == _lastSavedText) return;
       if (mounted) {
