@@ -106,7 +106,7 @@ class AiContextRepository {
         buffer.write(value);
         remaining -= value.length;
       } else {
-        const marker = '\\n[Bağlam sınırına ulaşıldı; sonraki bilgiler eklenmedi.]';
+        const marker = '\n[Bağlam sınırına ulaşıldı; sonraki bilgiler eklenmedi.]';
         final available = remaining > marker.length
             ? remaining - marker.length
             : remaining;
