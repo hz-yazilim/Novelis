@@ -114,11 +114,19 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     }
 
     if (currentText != _sessionStartText) {
-      await _repository.createRevisionSnapshot(
-        chapterId: widget.chapter.id,
-        bodySnapshot: _sessionStartText,
-      );
-      _sessionStartText = currentText;
+      try {
+        await _repository.createRevisionSnapshot(
+          chapterId: widget.chapter.id,
+          bodySnapshot: _sessionStartText,
+        );
+        _sessionStartText = currentText;
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Sürüm kaydı oluşturulamadı: $error')),
+        );
+        return;
+      }
     }
 
     final restoredText = await Navigator.of(context).push<String>(
@@ -154,11 +162,15 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     }
     if (!mounted) return;
     if (_saveError == null && currentText != _sessionStartText) {
-      await _repository.createRevisionSnapshot(
-        chapterId: widget.chapter.id,
-        bodySnapshot: _sessionStartText,
-      );
-      _sessionStartText = currentText;
+      try {
+        await _repository.createRevisionSnapshot(
+          chapterId: widget.chapter.id,
+          bodySnapshot: _sessionStartText,
+        );
+        _sessionStartText = currentText;
+      } catch (error) {
+        _saveError = error.toString();
+      }
     }
     if (!mounted) return;
     if (_saveError != null) {
