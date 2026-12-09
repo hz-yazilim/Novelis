@@ -25,7 +25,7 @@ Never put the OpenAI key or Supabase service-role/secret key in Flutter, Android
 
 ## Flutter configuration
 
-Pass the Supabase project URL and publishable key at build/run time, not as committed source:
+The Flutter dependency is kept on Supabase Flutter v2 for the project's Dart 3.6 minimum; its API supports the publishable-key initializer used here. Pass the Supabase project URL and publishable key at build/run time, not as committed source:
 
 ```text
 --dart-define=SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
@@ -36,7 +36,7 @@ In Android Studio, add these as Flutter additional run/build arguments. The publ
 
 ## Authentication dependency
 
-The AI gateway requires `Supabase.instance.client.auth.currentSession`. Configure a sign-in provider in Supabase Auth before enabling the AI button for real users. This repository does not contain a Google OAuth client secret or provider credentials, so those must be configured in the Supabase dashboard. Do not disable JWT verification to bypass this requirement.
+The AI gateway requires `Supabase.instance.client.auth.currentSession`. Configure the Google provider in Supabase Auth before enabling the AI button for real users. Add this exact redirect URL to the Supabase Auth redirect allow list: `com.hzyazilim.novelis://login-callback/`. Configure the Google Web OAuth client ID and client secret in the Supabase dashboard; this repository does not contain provider credentials. Do not disable JWT verification to bypass this requirement. The app opens the OAuth browser flow and returns through the Android deep-link intent filter.
 
 ## Manuscript context and privacy
 
