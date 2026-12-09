@@ -212,7 +212,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         .where((paragraph) => paragraph.trim().isNotEmpty)
         .map(
           (paragraph) =>
-              '<p>\${_escapeHtml(paragraph.trim()).replaceAll('\n', '<br/>')}</p>',
+              '<p>${_escapeHtml(paragraph.trim()).replaceAll('\n', '<br/>')}</p>',
         )
         .join('\n');
   }
@@ -377,7 +377,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       if (encoded == null || encoded.isEmpty) {
         throw StateError('EPUB dosyası oluşturulamadı.');
       }
-      final fileName = '\${_safeFileName(widget.project.title)}.epub';
+      final fileName = '${_safeFileName(widget.project.title)}.epub';
       await SharePlus.instance.share(
         ShareParams(
           files: [
