@@ -28,6 +28,22 @@ Set these Edge Function secrets in Supabase:
 - `OPENAI_API_KEY`: server-only OpenAI API key.
 - `NOVELIS_AI_MODEL`: the exact Responses API model identifier selected for Novelis.
 - `NOVELIS_FREE_DAILY_AI_LIMIT`: optional; defaults to `10`.
+- `NOVELIS_PRO_DAILY_AI_LIMIT`: optional; defaults to `100` for a verified active Pro entitlement.
+
+## Google Play Pro subscriptions
+
+1. Run `supabase/setup/subscriptions.sql` in the Supabase SQL Editor.
+2. In Google Play Console, create two auto-renewing subscriptions with product IDs `novelis_pro_monthly` and `novelis_pro_yearly`. Set the actual prices and billing periods in Play Console; the app displays the localized store prices rather than hardcoding them.
+3. Enable the Google Play Android Developer API and grant its service account access to the app's subscription/order data.
+4. Deploy `supabase/functions/verify-play-subscription/index.ts` as `verify-play-subscription`, keeping JWT verification enabled.
+5. Set these additional Edge Function secrets:
+   - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: the service account JSON content.
+   - `GOOGLE_PLAY_PACKAGE_NAME`: `com.hzyazilim.novelis`.
+   - `NOVELIS_PRO_MONTHLY_PRODUCT_ID`: optional; defaults to `novelis_pro_monthly`.
+   - `NOVELIS_PRO_YEARLY_PRODUCT_ID`: optional; defaults to `novelis_pro_yearly`.
+
+The server checks the purchase token with Google Play's subscriptions v2 API, verifies the product and expiry, acknowledges a verified purchase, and stores only a SHA-256 token hash. The client never receives the Google service-account key. The Pro entitlement is used by the AI Edge Function to apply the higher daily quota. The product IDs in `subscriptions.sql` must match the IDs created in Play Console.
+
 
 Never put the OpenAI key or Supabase service-role/secret key in Flutter, Android resources, GitHub, or build arguments.
 
