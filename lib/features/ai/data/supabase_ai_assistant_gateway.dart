@@ -33,7 +33,17 @@ class SupabaseAiAssistantGateway {
     );
 
     if (response.status < 200 || response.status >= 300) {
-      throw StateError('AI isteği başarısız oldu (${response.status}).');
+      if (response.status == 429) {
+        throw StateError('Günlük AI kullanım limitine ulaştın. Pro planında daha yüksek günlük kota bulunur.');
+      }
+      if (response.status == 503) {
+        throw StateError('AI sunucu ayarları henüz tamamlanmamış.');
+      }
+      final errorData = response.data;
+      final message = errorData is Map && errorData['error'] is String
+          ? errorData['error'] as String
+          : 'AI isteği başarısız oldu (${response.status}).';
+      throw StateError(message);
     }
 
     final data = response.data;
