@@ -76,10 +76,34 @@ const handleRequest = withSupabase(
       return json({ error: 'Request content is empty or exceeds the allowed size.' }, 400);
     }
 
-    const dailyLimitValue = Number(Deno.env.get('NOVELIS_FREE_DAILY_AI_LIMIT') ?? '10');
-    const dailyLimit = Number.isFinite(dailyLimitValue)
-      ? Math.max(1, Math.min(100, Math.floor(dailyLimitValue)))
+    const freeLimitValue = Number(Deno.env.get('NOVELIS_FREE_DAILY_AI_LIMIT') ?? '10');
+    const proLimitValue = Number(Deno.env.get('NOVELIS_PRO_DAILY_AI_LIMIT') ?? '100');
+    const freeLimit = Number.isFinite(freeLimitValue)
+      ? Math.max(1, Math.min(100, Math.floor(freeLimitValue)))
       : 10;
+    const proLimit = Number.isFinite(proLimitValue)
+      ? Math.max(freeLimit, Math.min(500, Math.floor(proLimitValue)))
+      : 100;
+
+    const { data: entitlement, error: entitlementError } = await ctx.supabaseAdmin
+      .from('novelis_entitlements')
+      .select('subscription_state, expires_at')
+      .eq('owner_id', userId)
+      .maybeSingle();
+    if (entitlementError) {
+      console.error('Entitlement lookup failed:', entitlementError.message);
+    }
+    const entitlementExpiry =
+      entitlement?.expires_at ? new Date(entitlement.expires_at).getTime() : 0;
+    const isPro =
+      !entitlementError &&
+      entitlementExpiry > Date.now() &&
+      [
+        'SUBSCRIPTION_STATE_ACTIVE',
+        'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+        'SUBSCRIPTION_STATE_CANCELED',
+      ].includes(entitlement?.subscription_state ?? '');
+    const dailyLimit = isPro ? proLimit : freeLimit;
 
     const { data: quota, error: quotaError } = await ctx.supabaseAdmin.rpc(
       'consume_novelis_ai_quota',
@@ -103,6 +127,7 @@ const handleRequest = withSupabase(
           error: 'Daily AI usage limit reached.',
           used: quota?.used ?? dailyLimit,
           dailyLimit,
+          plan: isPro ? 'pro' : 'free',
         },
         429,
       );
@@ -172,6 +197,7 @@ const handleRequest = withSupabase(
       usage: {
         used: quota.used,
         dailyLimit,
+        plan: isPro ? 'pro' : 'free',
       },
     });
   },
