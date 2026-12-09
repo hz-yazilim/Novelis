@@ -365,7 +365,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                '${body.length} karakter · ${body.trim().split(RegExp(r'\\s+')).length} kelime',
+                '${body.length} karakter · ${body.trim().split(RegExp(r'\s+')).length} kelime',
                 style: Theme.of(dialogContext).textTheme.bodySmall,
               ),
               const SizedBox(height: 6),
@@ -398,7 +398,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         if (!mounted) return;
         setState(_reload);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"'${chapter.title}'" yeni bölüm olarak eklendi.')),
+          SnackBar(content: Text('"${chapter.title}" yeni bölüm olarak eklendi.')),
         );
       }
       titleController.dispose();
