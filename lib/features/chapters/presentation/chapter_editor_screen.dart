@@ -99,7 +99,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
   }
 
 
-  Future<void> _exportChapter() async {
+  Future<void> _exportChapter({required bool markdown}) async {
     _debounce?.cancel();
     await _saveQueue;
     if (!mounted) return;
@@ -112,7 +112,9 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     if (!mounted) return;
     if (_saveError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dışa aktarmadan önce metin kaydedilmeli. Tekrar deneyebilirsin.')),
+        const SnackBar(
+          content: Text('Dışa aktarmadan önce metin kaydedilmeli. Tekrar deneyebilirsin.'),
+        ),
       );
       return;
     }
@@ -120,14 +122,19 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     final safeName = widget.chapter.title
         .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
         .trim();
-    final fileName = '${safeName.isEmpty ? 'novelis-bolum' : safeName}.txt';
+    final extension = markdown ? 'md' : 'txt';
+    final fileName =
+        '${safeName.isEmpty ? 'novelis-bolum' : safeName}.$extension';
+    final exportedText = markdown
+        ? '# ${widget.chapter.title}\\n\\n$currentText'
+        : currentText;
     try {
       await SharePlus.instance.share(
         ShareParams(
           files: [
             XFile.fromData(
-              Uint8List.fromList(utf8.encode(currentText)),
-              mimeType: 'text/plain',
+              Uint8List.fromList(utf8.encode(exportedText)),
+              mimeType: markdown ? 'text/markdown' : 'text/plain',
               name: fileName,
             ),
           ],
@@ -142,6 +149,70 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
         SnackBar(content: Text('Dışa aktarma başlatılamadı: $error')),
       );
     }
+  }
+
+  Future<void> _findAndReplace() async {
+    final findController = TextEditingController();
+    final replaceController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Bul ve değiştir'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: findController,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Bulunacak metin'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: replaceController,
+              decoration: const InputDecoration(labelText: 'Yeni metin'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              findController.text.isNotEmpty,
+            ),
+            child: const Text('Tümünü değiştir'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && findController.text.isNotEmpty) {
+      final source = _controller.text;
+      final updated = source.replaceAll(
+        findController.text,
+        replaceController.text,
+      );
+      if (updated != source) {
+        _controller.value = TextEditingValue(
+          text: updated,
+          selection: TextSelection.collapsed(offset: updated.length),
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Eşleşen metinler değiştirildi.')),
+          );
+        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Aranan metin bulunamadı.')),
+        );
+      }
+    }
+    findController.dispose();
+    replaceController.dispose();
   }
 
   Future<void> _openRevisionHistory() async {
@@ -260,10 +331,23 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
           ),
           title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
-            IconButton(
-              tooltip: 'TXT olarak dışa aktar',
-              onPressed: _isSaving ? null : _exportChapter,
+            PopupMenuButton<String>(
+              tooltip: 'Dışa aktar',
+              enabled: !_isSaving,
+              onSelected: (value) {
+                if (value == 'txt') _exportChapter(markdown: false);
+                if (value == 'md') _exportChapter(markdown: true);
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'txt', child: Text('TXT olarak dışa aktar')),
+                PopupMenuItem(value: 'md', child: Text('Markdown olarak dışa aktar')),
+              ],
               icon: const Icon(Icons.ios_share_rounded),
+            ),
+            IconButton(
+              tooltip: 'Bul ve değiştir',
+              onPressed: _isSaving ? null : _findAndReplace,
+              icon: const Icon(Icons.find_replace_rounded),
             ),
             IconButton(
               tooltip: 'Sürüm geçmişi',
