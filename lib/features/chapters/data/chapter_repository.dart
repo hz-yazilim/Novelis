@@ -76,6 +76,64 @@ class ChapterRepository {
     });
   }
 
+
+  /// Creates an imported chapter atomically so a failed import cannot leave
+  /// an empty chapter behind.
+  Future<Chapter> createChapterWithBody({
+    required String projectId,
+    required String title,
+    required String body,
+  }) async {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError('Bölüm başlığı boş olamaz.');
+    }
+
+    final db = await _database.database;
+    final now = DateTime.now();
+    final timestamp = now.millisecondsSinceEpoch;
+    final id = _uuid.v4();
+
+    return db.transaction((txn) async {
+      final project = await txn.query(
+        'projects',
+        columns: ['id'],
+        where: 'id = ? AND deleted_at IS NULL',
+        whereArgs: [projectId],
+        limit: 1,
+      );
+      if (project.isEmpty) {
+        throw StateError('Bu proje bulunamadı veya silinmiş.');
+      }
+
+      final maxRows = await txn.rawQuery(
+        'SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM chapters WHERE project_id = ?',
+        [projectId],
+      );
+      final nextOrder = (maxRows.first['max_order'] as int) + 1;
+
+      await txn.insert('chapters', {
+        'id': id,
+        'project_id': projectId,
+        'title': normalizedTitle,
+        'body': body,
+        'sort_order': nextOrder,
+        'created_at': timestamp,
+        'updated_at': timestamp,
+      }, conflictAlgorithm: ConflictAlgorithm.abort);
+
+      return Chapter(
+        id: id,
+        projectId: projectId,
+        title: normalizedTitle,
+        body: body,
+        sortOrder: nextOrder,
+        createdAt: now,
+        updatedAt: now,
+      );
+    });
+  }
+
   Future<void> updateChapterTitle({
     required String chapterId,
     required String title,
