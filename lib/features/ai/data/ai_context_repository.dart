@@ -85,6 +85,10 @@ class AiContextRepository {
     var truncated = false;
 
     void addSection(String heading, Iterable<String> entries) {
+      if (remaining <= 0) {
+        truncated = true;
+        return;
+      }
       final sectionEntries = entries.where((entry) => entry.trim().isNotEmpty);
       final section = StringBuffer()
         ..writeln(heading)
@@ -102,11 +106,15 @@ class AiContextRepository {
         buffer.write(value);
         remaining -= value.length;
       } else {
-        final clipped = value.substring(0, remaining);
+        const marker = '\\n[Bağlam sınırına ulaşıldı; sonraki bilgiler eklenmedi.]';
+        final available = remaining > marker.length
+            ? remaining - marker.length
+            : remaining;
+        final clipped = String.fromCharCodes(value.runes.take(available));
         buffer
           ..write(clipped)
-          ..writeln()
-          ..writeln('[Bağlam sınırına ulaşıldı; sonraki bilgiler eklenmedi.]');
+          ..write(remaining > marker.length ? marker : '');
+
         remaining = 0;
         truncated = true;
       }
