@@ -59,7 +59,7 @@ const handleRequest = withSupabase(
       typeof body.contextText === 'string' ? body.contextText : '';
     const requestId =
       typeof body.requestId === 'string' ? body.requestId : '';
-    const userId = ctx.userClaims?.sub;
+    const userId = ctx.userClaims?.id;
 
     if (!userId || !allowedActions.has(action)) {
       return json({ error: 'Invalid user or action.' }, 400);
