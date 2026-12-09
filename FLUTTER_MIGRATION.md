@@ -1,36 +1,55 @@
-# Novelis Flutter geçiş planı
+# Novelis Flutter geliştirme notları
 
-Bu dal Flutter istemcisinin ilk temelini içerir. Mevcut Kotlin/Compose uygulaması `main` dalında korunur; geçiş tamamlanıp mantıksal olarak gözden geçirilmeden eski Android kaynakları silinmez.
+Flutter istemcisi artık doğrudan `main` dalında geliştiriliyor. Kotlin/Compose başlangıcı geçiş boyunca geri dönüş ve referans amacıyla korunuyor; Flutter akışı tamamlanıp Android host mantıksal olarak gözden geçirilmeden eski kaynaklar silinmeyecek.
 
 ## Android Studio ve APK
 
-Flutter, Android Studio üzerinden Android APK üretimini engellemez. Android Studio'ya Flutter ve Dart eklentileri, bilgisayara Flutter SDK kurulduğunda proje Android Studio'da açılabilir. Flutter'ın Android platform klasörü `android/` altında bulunur; `flutter build apk` bu Android host projesini kullanır.
+Flutter, Android Studio üzerinden APK/AAB üretimini engellemez. Android Studio'da Flutter ve Dart eklentileri, bilgisayarda Flutter SDK gerekir. Flutter uygulamasının Android platform host klasörü `android/` altında bulunmalıdır.
 
-Bu dalda özellikle APK/Gradle derlemesi çalıştırılmadı. Flutter platform host dosyaları, Flutter SDK'nın `flutter create --platforms=android .` komutuyla üretilmelidir. Komut çalıştırılmadan önce mevcut native Gradle dosyalarıyla çakışma kontrolü yapılmalıdır; bu nedenle geçiş aşamalı tutuluyor.
+Bu depoda henüz Flutter'ın `android/` host klasörü yok. Flutter SDK kurulu bilgisayarda depo kökünde şu komut çalıştırılarak yalnızca Android platformu üretilebilir:
 
-## İlk mimari
+```bash
+flutter create --platforms=android .
+```
 
-- `lib/app`: uygulama kabuğu ve tema
+Komuttan önce mevcut native Gradle dosyaları ve uygulama kimliği kontrol edilmeli; oluşturulan `android/` klasöründe paket kimliği `com.hzyazilim.novelis` olarak doğrulanmalıdır. APK/AAB ve Gradle derlemesi bu çalışma sırasında çalıştırılmadı.
+
+## Mevcut Flutter mimarisi
+
+- `lib/app`: uygulama kabuğu ve Material 3 tema
 - `lib/core/database`: SQLite veritabanı ve şema
-- `lib/features/projects/domain`: proje modeli
-- `lib/features/projects/data`: proje veri erişimi
-- `lib/features/projects/presentation`: proje listesi ve oluşturma arayüzü
+- `lib/features/projects`: proje modeli, repository, proje listesi/oluşturma
+- `lib/features/chapters`: bölüm modeli, repository, bölüm listesi, metin editörü ve sürüm geçmişi
+
+## Şu an çalışan kaynak akışı
+
+1. Kurgu veya kurgu dışı proje oluşturulur.
+2. Proje içinden sıralı bölümler oluşturulur.
+3. Bölüm metni yerel SQLite'a 850 ms yazma duraklamasından sonra kaydedilir.
+4. Editörden çıkarken bekleyen kayıtlar sırayla tamamlanır; son metin kaydedilmeden çıkış yapılmaz.
+5. Anlamlı kayıt sınırlarında önceki metin sürümü saklanır.
+6. Eski sürüm geri yüklenirken mevcut metin de otomatik olarak yedek sürüm olarak korunur.
 
 ## Veri güvenliği ve bütünlük kararları
 
-- Proje kimlikleri UUID'dir.
-- Başlık boş bırakılamaz; veritabanında da tür kısıtı vardır.
-- Bölümler projeye yabancı anahtarla bağlıdır; proje silinirse bağlı içerik kontrollü şekilde silinir.
-- Revizyonlar bölüm içeriğinin anlık görüntüsünü tutar.
-- Kullanıcı içeriği AI tarafından sessizce değiştirilmez.
-- İleride bulut senkronizasyonu eklenirken yerel kayıt tek gerçek kaynak kabul edilmez; her kayıt için kararlı kimlik, güncelleme zamanı, silme işareti ve çakışma çözümleme politikası gerekir.
+- Proje ve bölüm kimlikleri UUID'dir.
+- Boş proje/bölüm başlıkları reddedilir.
+- Bölümler projeye yabancı anahtarla bağlıdır; SQLite foreign key etkinleştirilir.
+- SQLite açılış Future'ı önbelleğe alınır; eşzamanlı ilk erişimlerde birden fazla bağlantı açılmaz.
+- Otomatik kayıt kuyruğu sıralıdır; eski bir yazma işleminin daha yeni metni ezmesi önlenir.
+- AI, yazarın metnini açık onay olmadan değiştiremez.
+- Bulut senkronizasyonunda çakışan metinler sessizce ezilmemeli; revizyon ve kullanıcı onayıyla çözülmelidir.
 
-## Bilinçli olarak henüz yapılmayanlar
+## Sonraki geliştirme aşamaları
 
-- Android platform host dosyalarının üretilmesi
-- Supabase bağlantısı ve kimlik doğrulama
-- AI sağlayıcı bağlantıları
-- Bölüm editörü, otomatik kayıt ve revizyon geri yükleme
-- EPUB/PDF/DOCX içe ve dışa aktarma
+- Android Flutter host klasörünün oluşturulması ve paket kimliği/izinlerinin kontrolü
+- Bölüm başlığı düzenleme, sıralama ve proje arşivleme
+- Kurgu karakterleri, ilişkiler, mekânlar, evren bilgileri ve zaman çizelgesi
+- Kurgu dışı kaynakça, belge kaynakları ve bölüm taslakları
+- Supabase Auth/Postgres/Storage ve RLS ile isteğe bağlı bulut senkronizasyonu
+- Güvenli backend üzerinden AI önerileri; kabul/ret ve metin farkı gösterimi
+- PDF/EPUB/DOCX/TXT/Markdown içe aktarma ve PDF/EPUB/DOCX dışa aktarma
 
-Bu özellikler tamamlanmadan uygulamanın hazır veya derlenmiş olduğu iddia edilmez.
+## Doğrulama notu
+
+Kod değişiklikleri mantıksal olarak gözden geçirildi. Flutter analyze, Gradle, APK veya AAB derlemesi çalıştırılmadı; bu nedenle derleme başarısı iddia edilmez.
