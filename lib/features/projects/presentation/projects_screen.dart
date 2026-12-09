@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
+import '../../chapters/presentation/project_detail_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({super.key});
@@ -196,8 +197,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Bölüm editörü bir sonraki geliştirme aşamasında eklenecek.')),
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ProjectDetailScreen(project: project),
+                          ),
                         );
                       },
                     ),
