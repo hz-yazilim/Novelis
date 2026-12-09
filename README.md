@@ -9,16 +9,25 @@ Novelis, kurgu ve kurgu dışı yazarları için geliştirilen Flutter tabanlı,
 - Özellik bazlı klasör yapısı
 - İleride Supabase senkronizasyonu ve güvenli AI backend entegrasyonu
 
-## Android Studio ile APK
-Flutter, Android Studio'dan APK alınmasına engel değildir. Flutter SDK ile Android Studio Flutter/Dart eklentileri kurulduğunda Android platform host projesi üzerinden APK üretilebilir. Platform host klasörü henüz bu geçiş dalında oluşturulmadı; Flutter SDK ile kontrollü biçimde üretilecek.
+## Android Studio ile APK/AAB
+Flutter, Android Studio'dan APK/AAB alınmasına engel değildir. Flutter SDK ile Android Studio Flutter/Dart eklentileri kurulduğunda Android platform host projesi üzerinden üretim yapılabilir.
 
-## Geliştirme durumu
-Flutter temel uygulama kabuğu, tema, SQLite şeması, proje modeli, repository ve proje oluşturma/listeleme ekranı eklendi. Derleme veya APK üretimi bu aşamada yapılmadı.
+Flutter Android host klasörü henüz depoda bulunmuyor. Kurulum adımları ve dikkat edilmesi gerekenler için [FLUTTER_MIGRATION.md](FLUTTER_MIGRATION.md) dosyasına bak.
 
-Mevcut Kotlin/Compose başlangıcı `main` dalında korunur. Flutter geçişi ayrı `flutter-migration` dalında ilerletilir; eski kaynaklar geçiş tamamlanmadan silinmez.
+## Mevcut geliştirme durumu
+- Kurgu / kurgu dışı proje oluşturma ve listeleme
+- Projeye bağlı bölüm oluşturma ve sıralı listeleme
+- Yerel SQLite üzerinden bölüm metni saklama
+- 850 ms debounce ile otomatik kayıt
+- Kelime ve karakter sayacı
+- Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
+- SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
 ## Temel ürün ilkeleri
 - Yazarın metni AI tarafından açık onay olmadan değiştirilmez.
 - Çevrimdışı yazma ve kurtarılabilir revizyonlar temel gereksinimdir.
 - Her proje ve belge kendi AI hafıza alanına sahip olur.
 - API anahtarları ve kullanım limitleri mobil uygulamada tutulmaz; backend tarafında korunur.
+
+## Build durumu
+Bu çalışma sırasında Flutter/Gradle derlemesi veya APK/AAB üretimi yapılmadı. Flutter Android host klasörü oluşturulup Android Studio üzerinden kullanıcı tarafından derlenmelidir.
