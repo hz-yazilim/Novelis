@@ -4,6 +4,7 @@ import '../../projects/domain/project.dart';
 import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
+import '../../characters/presentation/characters_screen.dart';
 
 class ProjectDetailScreen extends StatefulWidget {
   const ProjectDetailScreen({super.key, required this.project});
@@ -194,7 +195,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.project.title)),
+      appBar: AppBar(
+        title: Text(widget.project.title),
+        actions: [
+          if (widget.project.type == ProjectType.fiction)
+            IconButton(
+              tooltip: 'Karakterler',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CharactersScreen(projectId: widget.project.id),
+                ),
+              ),
+              icon: const Icon(Icons.people_alt_outlined),
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createChapter,
         icon: const Icon(Icons.add_rounded),
