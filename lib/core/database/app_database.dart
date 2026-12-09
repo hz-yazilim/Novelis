@@ -14,17 +14,21 @@ class AppDatabase {
     final root = await getDatabasesPath();
     return openDatabase(
       p.join(root, 'novelis.db'),
-      version: 2,
+      version: 3,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: (database, version) async {
         await _createCoreTables(database);
         await _createCharacterTables(database);
+        await _createSourceTables(database);
       },
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createCharacterTables(database);
+        }
+        if (oldVersion < 3) {
+          await _createSourceTables(database);
         }
       },
     );
@@ -72,6 +76,30 @@ class AppDatabase {
     await database.execute('''
       CREATE INDEX idx_revisions_chapter_date
       ON revisions(chapter_id, created_at DESC)
+    ''');
+  }
+
+  Future<void> _createSourceTables(DatabaseExecutor database) async {
+    await database.execute('''
+      CREATE TABLE sources (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        source_type TEXT NOT NULL CHECK(source_type IN ('book', 'article', 'website', 'report', 'other')),
+        title TEXT NOT NULL,
+        author TEXT NOT NULL DEFAULT '',
+        publisher TEXT NOT NULL DEFAULT '',
+        publication_year INTEGER,
+        url TEXT NOT NULL DEFAULT '',
+        accessed_at TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_sources_project_title
+      ON sources(project_id, title COLLATE NOCASE)
     ''');
   }
 
