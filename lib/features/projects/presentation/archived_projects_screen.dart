@@ -31,7 +31,7 @@ class _ArchivedProjectsScreenState extends State<ArchivedProjectsScreen> {
       if (!mounted) return;
       _reload();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('" ${project.title}" projesi geri alındı.')),
+        SnackBar(content: Text('"${project.title}" projesi geri alındı.')),
       );
     } catch (error) {
       if (!mounted) return;
