@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../characters/presentation/characters_screen.dart';
 import '../../projects/domain/project.dart';
 import '../../sources/presentation/sources_screen.dart';
+import '../../story_memory/presentation/story_memory_screen.dart';
 import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
@@ -636,6 +637,16 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 ),
               ),
               icon: const Icon(Icons.people_alt_outlined),
+            ),
+          if (widget.project.type == ProjectType.fiction)
+            IconButton(
+              tooltip: 'Kurgu hafızası',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => StoryMemoryScreen(projectId: widget.project.id),
+                ),
+              ),
+              icon: const Icon(Icons.public_outlined),
             ),
           if (widget.project.type == ProjectType.nonfiction)
             IconButton(
