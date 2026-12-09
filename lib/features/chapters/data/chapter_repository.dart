@@ -178,7 +178,7 @@ class ChapterRepository {
 
   int _countWords(String text) {
     final trimmed = text.trim();
-    return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\\s+')).length;
+    return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
   }
 }
 
