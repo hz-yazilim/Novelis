@@ -179,10 +179,18 @@ class ChapterRepository {
         limit: 1,
       );
       if (rows.isEmpty) return;
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      await txn.insert('sync_tombstones', {
+        'id': _uuid.v4(),
+        'entity_type': 'chapter',
+        'record_id': chapterId,
+        'project_id': rows.first['project_id'],
+        'deleted_at': timestamp,
+      });
       await txn.delete('chapters', where: 'id = ?', whereArgs: [chapterId]);
       await txn.update(
         'projects',
-        {'updated_at': DateTime.now().millisecondsSinceEpoch},
+        {'updated_at': timestamp},
         where: 'id = ?',
         whereArgs: [rows.first['project_id']],
       );
