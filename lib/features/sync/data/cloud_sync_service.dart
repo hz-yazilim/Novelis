@@ -251,11 +251,17 @@ class CloudSyncService {
           .add(tombstone['record_id'] as String);
     }
     for (final entry in remoteDeletes.entries) {
-      await client
-          .from(entry.key)
-          .delete()
-          .eq('owner_id', userId)
-          .inFilter('id', entry.value.toList());
+      final ids = entry.value.toList();
+      for (var start = 0; start < ids.length; start += _batchSize) {
+        final end = (start + _batchSize < ids.length)
+            ? start + _batchSize
+            : ids.length;
+        await client
+            .from(entry.key)
+            .delete()
+            .eq('owner_id', userId)
+            .inFilter('id', ids.sublist(start, end));
+      }
     }
 
     if (localTombstones.isNotEmpty) {
