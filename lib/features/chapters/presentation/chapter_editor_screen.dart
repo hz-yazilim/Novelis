@@ -1,6 +1,9 @@
 import 'dart:async';
-
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
@@ -93,6 +96,52 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
         if (mounted) setState(() => _isSaving = false);
       }
     });
+  }
+
+
+  Future<void> _exportChapter() async {
+    _debounce?.cancel();
+    await _saveQueue;
+    if (!mounted) return;
+
+    final currentText = _controller.text;
+    if (currentText != _lastSavedText) {
+      _enqueueSave(currentText, createRevision: false);
+      await _saveQueue;
+    }
+    if (!mounted) return;
+    if (_saveError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Dışa aktarmadan önce metin kaydedilmeli. Tekrar deneyebilirsin.')),
+      );
+      return;
+    }
+
+    final safeName = widget.chapter.title
+        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
+        .trim();
+    final fileName = '${safeName.isEmpty ? 'novelis-bolum' : safeName}.txt';
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              Uint8List.fromList(utf8.encode(currentText)),
+              mimeType: 'text/plain',
+              name: fileName,
+            ),
+          ],
+          fileNameOverrides: [fileName],
+          subject: widget.chapter.title,
+          title: 'Novelis bölümünü dışa aktar',
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Dışa aktarma başlatılamadı: $error')),
+      );
+    }
   }
 
   Future<void> _openRevisionHistory() async {
@@ -211,6 +260,11 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
           ),
           title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
+            IconButton(
+              tooltip: 'TXT olarak dışa aktar',
+              onPressed: _isSaving ? null : _exportChapter,
+              icon: const Icon(Icons.ios_share_rounded),
+            ),
             IconButton(
               tooltip: 'Sürüm geçmişi',
               onPressed: _isSaving ? null : _openRevisionHistory,
