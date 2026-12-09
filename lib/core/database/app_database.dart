@@ -7,64 +7,113 @@ class AppDatabase {
 
   Future<Database>? _databaseFuture;
 
-  Future<Database> get database {
-    // Cache the opening future so concurrent first reads cannot open the same
-    // SQLite database more than once.
-    return _databaseFuture ??= _openDatabase();
-  }
+  Future<Database> get database =>
+      _databaseFuture ??= _openDatabase();
 
   Future<Database> _openDatabase() async {
     final root = await getDatabasesPath();
     return openDatabase(
       p.join(root, 'novelis.db'),
-      version: 1,
+      version: 2,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: (database, version) async {
-        await database.execute('''
-          CREATE TABLE projects (
-            id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            description TEXT NOT NULL DEFAULT '',
-            project_type TEXT NOT NULL CHECK(project_type IN ('fiction', 'nonfiction')),
-            created_at INTEGER NOT NULL,
-            updated_at INTEGER NOT NULL,
-            archived_at INTEGER,
-            deleted_at INTEGER
-          )
-        ''');
-        await database.execute('''
-          CREATE TABLE chapters (
-            id TEXT PRIMARY KEY,
-            project_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            body TEXT NOT NULL DEFAULT '',
-            sort_order INTEGER NOT NULL,
-            created_at INTEGER NOT NULL,
-            updated_at INTEGER NOT NULL,
-            FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
-          )
-        ''');
-        await database.execute('''
-          CREATE INDEX idx_chapters_project_order
-          ON chapters(project_id, sort_order)
-        ''');
-        await database.execute('''
-          CREATE TABLE revisions (
-            id TEXT PRIMARY KEY,
-            chapter_id TEXT NOT NULL,
-            body_snapshot TEXT NOT NULL,
-            word_count INTEGER NOT NULL,
-            created_at INTEGER NOT NULL,
-            FOREIGN KEY(chapter_id) REFERENCES chapters(id) ON DELETE CASCADE
-          )
-        ''');
-        await database.execute('''
-          CREATE INDEX idx_revisions_chapter_date
-          ON revisions(chapter_id, created_at DESC)
-        ''');
+        await _createCoreTables(database);
+        await _createCharacterTables(database);
+      },
+      onUpgrade: (database, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createCharacterTables(database);
+        }
       },
     );
+  }
+
+  Future<void> _createCoreTables(DatabaseExecutor database) async {
+    await database.execute('''
+      CREATE TABLE projects (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        project_type TEXT NOT NULL CHECK(project_type IN ('fiction', 'nonfiction')),
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        archived_at INTEGER,
+        deleted_at INTEGER
+      )
+    ''');
+    await database.execute('''
+      CREATE TABLE chapters (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_chapters_project_order
+      ON chapters(project_id, sort_order)
+    ''');
+    await database.execute('''
+      CREATE TABLE revisions (
+        id TEXT PRIMARY KEY,
+        chapter_id TEXT NOT NULL,
+        body_snapshot TEXT NOT NULL,
+        word_count INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY(chapter_id) REFERENCES chapters(id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_revisions_chapter_date
+      ON revisions(chapter_id, created_at DESC)
+    ''');
+  }
+
+  Future<void> _createCharacterTables(DatabaseExecutor database) async {
+    await database.execute('''
+      CREATE TABLE characters (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        traits TEXT NOT NULL DEFAULT '',
+        backstory TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_characters_project_name
+      ON characters(project_id, name COLLATE NOCASE)
+    ''');
+    await database.execute('''
+      CREATE TABLE character_relationships (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        from_character_id TEXT NOT NULL,
+        to_character_id TEXT NOT NULL,
+        relationship_type TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        CHECK(from_character_id <> to_character_id),
+        FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE,
+        FOREIGN KEY(from_character_id) REFERENCES characters(id) ON DELETE CASCADE,
+        FOREIGN KEY(to_character_id) REFERENCES characters(id) ON DELETE CASCADE,
+        UNIQUE(from_character_id, to_character_id, relationship_type)
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_character_relationships_project
+      ON character_relationships(project_id)
+    ''');
   }
 }
