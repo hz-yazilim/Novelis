@@ -132,15 +132,30 @@ class SourceRepository {
   }) async {
     final db = await _database.database;
     await db.transaction((txn) async {
-      final deleted = await txn.delete(
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final existing = await txn.query(
+        'sources',
+        columns: ['id'],
+        where: 'id = ? AND project_id = ?',
+        whereArgs: [sourceId, projectId],
+        limit: 1,
+      );
+      if (existing.isEmpty) throw StateError('Kaynak bulunamadı.');
+      await txn.insert('sync_tombstones', {
+        'id': _uuid.v4(),
+        'entity_type': 'source',
+        'record_id': sourceId,
+        'project_id': projectId,
+        'deleted_at': timestamp,
+      });
+      await txn.delete(
         'sources',
         where: 'id = ? AND project_id = ?',
         whereArgs: [sourceId, projectId],
       );
-      if (deleted == 0) throw StateError('Kaynak bulunamadı.');
       await txn.update(
         'projects',
-        {'updated_at': DateTime.now().millisecondsSinceEpoch},
+        {'updated_at': timestamp},
         where: 'id = ?',
         whereArgs: [projectId],
       );
