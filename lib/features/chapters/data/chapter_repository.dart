@@ -85,7 +85,7 @@ class ChapterRepository {
     await db.transaction((txn) async {
       final rows = await txn.query(
         'chapters',
-        columns: ['body'],
+        columns: ['body', 'project_id'],
         where: 'id = ?',
         whereArgs: [chapterId],
         limit: 1,
@@ -105,14 +105,21 @@ class ChapterRepository {
         });
       }
 
+      final updatedAt = DateTime.now().millisecondsSinceEpoch;
       await txn.update(
         'chapters',
         {
           'body': body,
-          'updated_at': DateTime.now().millisecondsSinceEpoch,
+          'updated_at': updatedAt,
         },
         where: 'id = ?',
         whereArgs: [chapterId],
+      );
+      await txn.update(
+        'projects',
+        {'updated_at': updatedAt},
+        where: 'id = ?',
+        whereArgs: [rows.first['project_id']],
       );
     });
   }
@@ -136,7 +143,7 @@ class ChapterRepository {
     await db.transaction((txn) async {
       final chapterRows = await txn.query(
         'chapters',
-        columns: ['body'],
+        columns: ['body', 'project_id'],
         where: 'id = ?',
         whereArgs: [chapterId],
         limit: 1,
@@ -164,14 +171,21 @@ class ChapterRepository {
         'word_count': _countWords(currentBody),
         'created_at': DateTime.now().millisecondsSinceEpoch,
       });
+      final updatedAt = DateTime.now().millisecondsSinceEpoch;
       await txn.update(
         'chapters',
         {
           'body': restoredBody,
-          'updated_at': DateTime.now().millisecondsSinceEpoch,
+          'updated_at': updatedAt,
         },
         where: 'id = ?',
         whereArgs: [chapterId],
+      );
+      await txn.update(
+        'projects',
+        {'updated_at': updatedAt},
+        where: 'id = ?',
+        whereArgs: [chapterRows.first['project_id']],
       );
     });
   }
