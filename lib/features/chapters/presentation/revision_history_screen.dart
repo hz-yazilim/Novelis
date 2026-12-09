@@ -62,7 +62,7 @@ class _RevisionHistoryScreenState extends State<RevisionHistoryScreen> {
   }
 
   String _preview(String body) {
-    final normalized = body.replaceAll(RegExp(r'\\s+'), ' ').trim();
+    final normalized = body.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (normalized.isEmpty) return 'Boş metin';
     return normalized.length > 140
         ? '${normalized.substring(0, 140)}…'
