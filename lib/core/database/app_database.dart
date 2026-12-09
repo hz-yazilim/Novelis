@@ -5,14 +5,17 @@ class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
 
-  Database? _database;
+  Future<Database>? _databaseFuture;
 
-  Future<Database> get database async {
-    final existing = _database;
-    if (existing != null) return existing;
+  Future<Database> get database {
+    // Cache the opening future so concurrent first reads cannot open the same
+    // SQLite database more than once.
+    return _databaseFuture ??= _openDatabase();
+  }
 
+  Future<Database> _openDatabase() async {
     final root = await getDatabasesPath();
-    final db = await openDatabase(
+    return openDatabase(
       p.join(root, 'novelis.db'),
       version: 1,
       onConfigure: (database) async {
@@ -63,7 +66,5 @@ class AppDatabase {
         ''');
       },
     );
-    _database = db;
-    return db;
   }
 }
