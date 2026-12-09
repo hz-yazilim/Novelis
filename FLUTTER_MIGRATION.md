@@ -25,6 +25,7 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 - `lib/features/chapters`: bölüm modeli, repository, bölüm listesi, metin editörü ve sürüm geçmişi
 - `lib/features/characters`: kurgu karakter kartları ve karakterler arası ilişkiler
 - `lib/features/sources`: kurgu dışı kaynakça, yayın bilgileri ve künye kopyalama
+- `lib/features/story_memory`: kurgu evren notları ve olay zaman çizelgesi
 
 ## Şu an çalışan kaynak akışı
 
@@ -37,6 +38,7 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 7. Projeler düzenlenebilir, arşivlenebilir, arşivden çıkarılabilir ve çöp kutusundan geri yüklenebilir.
 8. Kurgu projelerinde karakter profilleri ve karakterler arası ilişkiler ayrı tablolarda tutulur.
 9. Kurgu dışı projelerde kitap, makale, web sitesi ve rapor kaynakları proje içinde saklanır; kaynak künyesi kopyalanabilir.
+10. Kurgu projelerinde evren notları ve sıralanabilir olay zaman çizelgesi proje kimliğine bağlı olarak yerel veritabanında saklanır.
 
 ## Veri güvenliği ve bütünlük kararları
 
@@ -53,7 +55,7 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 - Android Flutter host klasörünün yerel Flutter SDK ile açılması; Gradle Wrapper dosyalarının tamamlanması ve paket kimliği/izinlerinin doğrulanması
 - Kalıcı silme için açık onay ve güvenli saklama süresi politikası
 - Kaynak belgelerinin PDF/DOCX içe aktarımı, metin çıkarımı ve kaynaklı alıntı yönetimi
-- Kurgu karakterleri, ilişkiler, mekânlar, evren bilgileri ve zaman çizelgesi
+- Kurgu karakterleri, ilişkileri, mekân/evren notları ve olay zaman çizelgesi
 - Kurgu dışı kaynakça, belge kaynakları ve bölüm taslakları
 - Supabase Auth/Postgres/Storage ve RLS ile isteğe bağlı bulut senkronizasyonu
 - Güvenli backend üzerinden AI önerileri; kabul/ret ve metin farkı gösterimi
