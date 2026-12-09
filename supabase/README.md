@@ -1,0 +1,52 @@
+# Novelis Supabase AI setup
+
+The Flutter app remains fully local when Supabase runtime values are absent. AI requests require a signed-in Supabase user and a deployed `novelis-ai` Edge Function.
+
+## One-time database setup
+
+1. Open the Supabase project SQL Editor.
+2. Run the complete script in `supabase/setup/ai_usage.sql`.
+3. Keep the `private` schema unexposed. The usage ledger has RLS enabled and is accessible only to the Edge Function's service-role client.
+4. Keep the `consume_novelis_ai_quota` function executable only by `service_role`.
+
+The SQL creates an atomic rolling 24-hour quota counter. The default free allowance is 10 AI requests per user per 24 hours. It can be adjusted on the server with `NOVELIS_FREE_DAILY_AI_LIMIT` (1–100).
+
+## Edge Function setup
+
+Deploy `supabase/functions/novelis-ai/index.ts` as the function named `novelis-ai`. Leave JWT verification enabled. The function validates the signed-in user, validates request sizes and action names, checks the quota, then calls the OpenAI Responses API.
+
+Set these Edge Function secrets in Supabase:
+
+- `OPENAI_API_KEY`: server-only OpenAI API key.
+- `NOVELIS_AI_MODEL`: the exact Responses API model identifier selected for Novelis.
+- `NOVELIS_FREE_DAILY_AI_LIMIT`: optional; defaults to `10`.
+
+Never put the OpenAI key or Supabase service-role/secret key in Flutter, Android resources, GitHub, or build arguments.
+
+## Flutter configuration
+
+Pass the Supabase project URL and publishable key at build/run time, not as committed source:
+
+```text
+--dart-define=SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+--dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+```
+
+In Android Studio, add these as Flutter additional run/build arguments. The publishable key is intended for client apps; RLS and Edge Function authentication remain mandatory.
+
+## Authentication dependency
+
+The AI gateway requires `Supabase.instance.client.auth.currentSession`. Configure a sign-in provider in Supabase Auth before enabling the AI button for real users. This repository does not contain a Google OAuth client secret or provider credentials, so those must be configured in the Supabase dashboard. Do not disable JWT verification to bypass this requirement.
+
+## Manuscript context and privacy
+
+When the author taps **Öneri oluştur**, Novelis prepares a bounded context from the local project:
+
+- Project title and description.
+- Up to four recently edited chapters, with bounded excerpts.
+- Fiction characters, their relationships, world notes, and timeline events.
+- Nonfiction source references.
+
+The context is limited to approximately 14,000 characters before being sent. The AI response is shown for review and is never written into the chapter automatically. Text and context are sent to the configured external AI provider for that request; authors should be told this before using the feature.
+
+PDF scans/OCR, images, and complete-book retrieval are not part of the AI context yet.
