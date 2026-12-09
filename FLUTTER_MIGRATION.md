@@ -21,6 +21,7 @@ Komuttan önce mevcut native Gradle dosyaları ve uygulama kimliği kontrol edil
 - `lib/features/projects`: proje modeli, repository, proje listesi/oluşturma
 - `lib/features/chapters`: bölüm modeli, repository, bölüm listesi, metin editörü ve sürüm geçmişi
 - `lib/features/characters`: kurgu karakter kartları ve karakterler arası ilişkiler
+- `lib/features/sources`: kurgu dışı kaynakça, yayın bilgileri ve künye kopyalama
 
 ## Şu an çalışan kaynak akışı
 
@@ -32,6 +33,7 @@ Komuttan önce mevcut native Gradle dosyaları ve uygulama kimliği kontrol edil
 6. Eski sürüm geri yüklenirken mevcut metin de otomatik olarak yedek sürüm olarak korunur.
 7. Projeler düzenlenebilir, arşivlenebilir, arşivden çıkarılabilir ve çöp kutusundan geri yüklenebilir.
 8. Kurgu projelerinde karakter profilleri ve karakterler arası ilişkiler ayrı tablolarda tutulur.
+9. Kurgu dışı projelerde kitap, makale, web sitesi ve rapor kaynakları proje içinde saklanır; kaynak künyesi kopyalanabilir.
 
 ## Veri güvenliği ve bütünlük kararları
 
@@ -47,7 +49,7 @@ Komuttan önce mevcut native Gradle dosyaları ve uygulama kimliği kontrol edil
 
 - Android Flutter host klasörünün oluşturulması ve paket kimliği/izinlerinin kontrolü
 - Kalıcı silme için açık onay ve güvenli saklama süresi politikası
-- Kurgu dışı kaynakça, kaynak belgeleri ve alıntı yönetimi
+- Kaynak belgelerinin PDF/DOCX içe aktarımı, metin çıkarımı ve kaynaklı alıntı yönetimi
 - Kurgu karakterleri, ilişkiler, mekânlar, evren bilgileri ve zaman çizelgesi
 - Kurgu dışı kaynakça, belge kaynakları ve bölüm taslakları
 - Supabase Auth/Postgres/Storage ve RLS ile isteğe bağlı bulut senkronizasyonu
