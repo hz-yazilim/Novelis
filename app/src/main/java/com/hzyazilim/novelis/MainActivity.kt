@@ -56,10 +56,10 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val database = (application as NovelisApplication).database
+        val projectRepository = (application as NovelisApplication).projectRepository
         setContent {
             NovelisTheme {
-                NovelisApp(database = database)
+                NovelisApp(projectRepository = projectRepository)
             }
         }
     }
@@ -79,10 +79,10 @@ private val destinations = listOf(
 )
 
 @Composable
-private fun NovelisApp(database: com.hzyazilim.novelis.core.database.NovelisDatabase) {
+private fun NovelisApp(projectRepository: com.hzyazilim.novelis.domain.repository.ProjectRepository) {
     var selectedDestination by remember { mutableIntStateOf(0) }
     var showCreateDialog by remember { mutableStateOf(false) }
-    val projects by database.projectDao().observeActiveProjects()
+    val projects by projectRepository.observeActiveProjects()
         .collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
 
@@ -166,13 +166,7 @@ private fun NovelisApp(database: com.hzyazilim.novelis.core.database.NovelisData
             onDismiss = { showCreateDialog = false },
             onCreate = { title, description, type ->
                 scope.launch {
-                    database.projectDao().insertProject(
-                        ProjectEntity(
-                            title = title.trim(),
-                            description = description.trim(),
-                            type = type
-                        )
-                    )
+                    projectRepository.createProject(title, description, type)
                     showCreateDialog = false
                     selectedDestination = 1
                 }
