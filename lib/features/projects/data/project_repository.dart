@@ -31,6 +31,31 @@ class ProjectRepository {
     return rows.map(Project.fromMap).toList(growable: false);
   }
 
+  Future<List<Project>> getDeletedProjects() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'projects',
+      where: 'deleted_at IS NOT NULL',
+      orderBy: 'deleted_at DESC',
+    );
+    return rows.map(Project.fromMap).toList(growable: false);
+  }
+
+  Future<void> restoreDeletedProject(String projectId) async {
+    final db = await _database.database;
+    final count = await db.update(
+      'projects',
+      {
+        'deleted_at': null,
+        'archived_at': null,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ? AND deleted_at IS NOT NULL',
+      whereArgs: [projectId],
+    );
+    if (count == 0) throw StateError('Silinmiş proje bulunamadı.');
+  }
+
   Future<Project> createProject({
     required String title,
     required String description,
