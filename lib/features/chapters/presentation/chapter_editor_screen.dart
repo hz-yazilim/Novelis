@@ -126,7 +126,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     final fileName =
         '${safeName.isEmpty ? 'novelis-bolum' : safeName}.$extension';
     final exportedText = markdown
-        ? '# ${widget.chapter.title}\\n\\n$currentText'
+        ? '# ${widget.chapter.title}\n\n$currentText'
         : currentText;
     try {
       await SharePlus.instance.share(
