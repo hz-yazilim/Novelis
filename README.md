@@ -33,6 +33,7 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - AI için proje bağlamı derleyicisi; karakter, ilişki, evren notu, zaman çizelgesi ve kaynakça bilgisini sınırlandırılmış biçimde hazırlar
 - Supabase Edge Function üzerinden kimlik doğrulamalı AI istek altyapısı ve kullanıcı başına günlük kota
 - İsteğe bağlı Supabase bulut senkronizasyonu: hesap bazlı RLS, zaman damgasına göre birleştirme ve silme tombstone kayıtları
+- Google Play aylık/yıllık Pro aboneliği, sunucu tarafı satın alma doğrulaması ve ücretsiz/Pro AI günlük kotaları
 - SQLite veritabanı sürüm 5 ve mevcut kurulumlar için güvenli şema yükseltmeleri
 - SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
@@ -46,3 +47,5 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 Flutter Android host kaynakları eklendi. Bu çalışma sırasında Flutter/Gradle derlemesi veya APK/AAB üretimi yapılmadı. Yerel Flutter SDK ile platform dosyaları/Gradle Wrapper tamamlandıktan sonra kullanıcı Android Studio'dan derleyebilir.
 
 Supabase bulut ve AI kurulumu için [supabase/README.md](supabase/README.md) dosyasını incele. Google OAuth, Supabase SQL kurulumları ve sunucu sırları yapılandırılmadan çevrimiçi özellikler çalışmaz; yerel yazma işlevleri çalışmaya devam eder.
+
+Pro abonelik ürün kimlikleri: `novelis_pro_monthly` ve `novelis_pro_yearly`. Gerçek fiyatlar Google Play Console'da belirlenir ve uygulamada mağazanın yerelleştirilmiş fiyatıyla gösterilir. Satın alma doğrulaması için `supabase/README.md` içindeki Google Play servis hesabı kurulumunu tamamlamak gerekir.
