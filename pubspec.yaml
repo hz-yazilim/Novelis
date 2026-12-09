@@ -18,6 +18,9 @@ dependencies:
   share_plus: ^11.1.0
   cross_file: ^0.3.4+2
   docx_creator: ^2.0.0
+  epub_builder: ^0.2.2
+  epubx: ^4.0.0
+  html: ^0.15.7
 
 dev_dependencies:
   flutter_test:
