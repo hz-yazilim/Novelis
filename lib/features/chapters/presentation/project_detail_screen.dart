@@ -160,7 +160,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         if (!mounted) return;
         setState(_reload);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"\\${chapter.title}" yeni bölüm olarak eklendi.')),
+          SnackBar(content: Text('"${chapter.title}" yeni bölüm olarak eklendi.')),
         );
       }
       titleController.dispose();
