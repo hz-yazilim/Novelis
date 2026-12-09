@@ -75,11 +75,17 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
     if (_isLeaving) return;
     _isLeaving = true;
     _debounce?.cancel();
+    // Drain any debounced save first. Its result may change what is currently
+    // persisted, so compare the latest editor text only after the queue settles.
+    await _saveQueue;
+    if (!mounted) return;
     final currentText = _controller.text;
     if (currentText != _lastSavedText) {
       _enqueueSave(currentText, createRevision: true);
+      await _saveQueue;
+    } else {
+      _saveError = null;
     }
-    await _saveQueue;
     if (!mounted) return;
     if (_saveError != null) {
       _isLeaving = false;
