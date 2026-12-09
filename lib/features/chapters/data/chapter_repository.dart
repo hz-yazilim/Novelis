@@ -117,8 +117,91 @@ class ChapterRepository {
     });
   }
 
+  Future<List<ChapterRevision>> getRevisions(String chapterId) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'revisions',
+      where: 'chapter_id = ?',
+      whereArgs: [chapterId],
+      orderBy: 'created_at DESC',
+    );
+    return rows.map(ChapterRevision.fromMap).toList(growable: false);
+  }
+
+  Future<void> restoreRevision({
+    required String chapterId,
+    required String revisionId,
+  }) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      final chapterRows = await txn.query(
+        'chapters',
+        columns: ['body'],
+        where: 'id = ?',
+        whereArgs: [chapterId],
+        limit: 1,
+      );
+      final revisionRows = await txn.query(
+        'revisions',
+        columns: ['body_snapshot'],
+        where: 'id = ? AND chapter_id = ?',
+        whereArgs: [revisionId, chapterId],
+        limit: 1,
+      );
+      if (chapterRows.isEmpty || revisionRows.isEmpty) {
+        throw StateError('Bölüm veya sürüm artık mevcut değil.');
+      }
+
+      final currentBody = chapterRows.first['body'] as String? ?? '';
+      final restoredBody = revisionRows.first['body_snapshot'] as String? ?? '';
+      if (currentBody == restoredBody) return;
+
+      // Preserve the current manuscript before restoring an older snapshot.
+      await txn.insert('revisions', {
+        'id': _uuid.v4(),
+        'chapter_id': chapterId,
+        'body_snapshot': currentBody,
+        'word_count': _countWords(currentBody),
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      await txn.update(
+        'chapters',
+        {
+          'body': restoredBody,
+          'updated_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: [chapterId],
+      );
+    });
+  }
+
   int _countWords(String text) {
     final trimmed = text.trim();
     return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\\s+')).length;
   }
+}
+
+class ChapterRevision {
+  const ChapterRevision({
+    required this.id,
+    required this.chapterId,
+    required this.bodySnapshot,
+    required this.wordCount,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String chapterId;
+  final String bodySnapshot;
+  final int wordCount;
+  final DateTime createdAt;
+
+  factory ChapterRevision.fromMap(Map<String, Object?> map) => ChapterRevision(
+        id: map['id']! as String,
+        chapterId: map['chapter_id']! as String,
+        bodySnapshot: map['body_snapshot']! as String,
+        wordCount: map['word_count']! as int,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at']! as int),
+      );
 }
