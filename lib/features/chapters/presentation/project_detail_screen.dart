@@ -150,7 +150,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               itemBuilder: (context, index) {
                 final chapter = chapters[index];
                 final trimmed = chapter.body.trim();
-                final words = trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\\s+')).length;
+                final words = trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
                 return Card(
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
