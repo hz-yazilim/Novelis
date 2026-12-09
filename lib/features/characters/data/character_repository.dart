@@ -225,15 +225,32 @@ class CharacterRepository {
   }) async {
     final db = await _database.database;
     await db.transaction((txn) async {
-      final deleted = await txn.delete(
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final existing = await txn.query(
+        'character_relationships',
+        columns: ['id'],
+        where: 'id = ? AND project_id = ?',
+        whereArgs: [relationshipId, projectId],
+        limit: 1,
+      );
+      if (existing.isEmpty) {
+        throw StateError('Karakter ilişkisi bulunamadı.');
+      }
+      await txn.insert('sync_tombstones', {
+        'id': _uuid.v4(),
+        'entity_type': 'relationship',
+        'record_id': relationshipId,
+        'project_id': projectId,
+        'deleted_at': timestamp,
+      });
+      await txn.delete(
         'character_relationships',
         where: 'id = ? AND project_id = ?',
         whereArgs: [relationshipId, projectId],
       );
-      if (deleted == 0) throw StateError('Karakter ilişkisi bulunamadı.');
       await txn.update(
         'projects',
-        {'updated_at': DateTime.now().millisecondsSinceEpoch},
+        {'updated_at': timestamp},
         where: 'id = ?',
         whereArgs: [projectId],
       );
