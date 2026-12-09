@@ -302,6 +302,10 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Text(
+                    'Bu istekle seçtiğin metin ve kitap hafızası güvenli sunucu üzerinden AI sağlayıcısına gönderilir. Öneri otomatik uygulanmaz; metnine eklemeyi sen seçersin.',
+                  ),
+                  const SizedBox(height: 14),
                   DropdownButtonFormField<AiWritingAction>(
                     value: selectedAction,
                     decoration: const InputDecoration(labelText: 'Yardım türü'),
