@@ -54,7 +54,15 @@ Komuttan önce mevcut native Gradle dosyaları ve uygulama kimliği kontrol edil
 - Kurgu dışı kaynakça, belge kaynakları ve bölüm taslakları
 - Supabase Auth/Postgres/Storage ve RLS ile isteğe bağlı bulut senkronizasyonu
 - Güvenli backend üzerinden AI önerileri; kabul/ret ve metin farkı gösterimi
-- PDF/EPUB/DOCX/TXT/Markdown içe aktarma ve PDF/EPUB/DOCX dışa aktarma
+- PDF/EPUB/DOCX içe aktarma ve PDF/EPUB/DOCX dışa aktarma
+
+## Belge aktarımı
+
+- TXT ve Markdown dosyaları bölüm olarak içe aktarılabilir.
+- İçe aktarma 8 MB ile sınırlandırılır; UTF-8 dışındaki veya bozuk metin dosyaları reddedilir.
+- İçe aktarma mevcut bölümlerin üzerine yazmaz; yeni bölüm oluşturur.
+- Bölüm metni TXT dosyası olarak sistem paylaşım menüsüne gönderilebilir.
+- DOCX, PDF ve EPUB aktarımı henüz eklenmedi.
 
 ## Doğrulama notu
 
