@@ -15,7 +15,8 @@ class ChapterEditorScreen extends StatefulWidget {
   State<ChapterEditorScreen> createState() => _ChapterEditorScreenState();
 }
 
-class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
+class _ChapterEditorScreenState extends State<ChapterEditorScreen>
+    with WidgetsBindingObserver {
   final _repository = ChapterRepository();
   late final TextEditingController _controller;
   Timer? _debounce;
@@ -28,9 +29,20 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _lastSavedText = widget.chapter.body;
     _controller = TextEditingController(text: widget.chapter.body)
       ..addListener(_onTextChanged);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _debounce?.cancel();
+      _enqueueSave(_controller.text, createRevision: false);
+    }
   }
 
   int get _wordCount {
@@ -136,6 +148,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _debounce?.cancel();
     _controller
       ..removeListener(_onTextChanged)
