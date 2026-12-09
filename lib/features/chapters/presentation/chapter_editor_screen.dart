@@ -296,9 +296,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Novelis AI yazma asistanı'),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
+          content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,7 +402,6 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                   ],
                 ],
               ),
-            ),
           ),
           actions: [
             TextButton(
@@ -415,7 +412,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
             ),
             if (generatedText == null)
               FilledButton.icon(
-                onPressed: isGenerating
+                onPressed: isGenerating || !SupabaseAuthService().isSignedIn
                     ? null
                     : () async {
                         setDialogState(() {
