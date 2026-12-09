@@ -214,6 +214,51 @@ class ChapterRepository {
     });
   }
 
+  Future<void> createRevisionSnapshot({
+    required String chapterId,
+    required String bodySnapshot,
+  }) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      final chapterRows = await txn.query(
+        'chapters',
+        columns: ['project_id'],
+        where: 'id = ?',
+        whereArgs: [chapterId],
+        limit: 1,
+      );
+      if (chapterRows.isEmpty) throw StateError('Bölüm artık mevcut değil.');
+
+      final latestRows = await txn.query(
+        'revisions',
+        columns: ['body_snapshot'],
+        where: 'chapter_id = ?',
+        whereArgs: [chapterId],
+        orderBy: 'created_at DESC',
+        limit: 1,
+      );
+      if (latestRows.isNotEmpty &&
+          latestRows.first['body_snapshot'] == bodySnapshot) {
+        return;
+      }
+
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      await txn.insert('revisions', {
+        'id': _uuid.v4(),
+        'chapter_id': chapterId,
+        'body_snapshot': bodySnapshot,
+        'word_count': _countWords(bodySnapshot),
+        'created_at': timestamp,
+      });
+      await txn.update(
+        'projects',
+        {'updated_at': timestamp},
+        where: 'id = ?',
+        whereArgs: [chapterRows.first['project_id']],
+      );
+    });
+  }
+
   Future<List<ChapterRevision>> getRevisions(String chapterId) async {
     final db = await _database.database;
     final rows = await db.query(
