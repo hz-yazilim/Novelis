@@ -22,6 +22,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
   Timer? _debounce;
   Future<void> _saveQueue = Future<void>.value();
   String _lastSavedText = '';
+  String _sessionStartText = '';
   String? _saveError;
   bool _isSaving = false;
   bool _isLeaving = false;
@@ -31,6 +32,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _lastSavedText = widget.chapter.body;
+    _sessionStartText = widget.chapter.body;
     _controller = TextEditingController(text: widget.chapter.body)
       ..addListener(_onTextChanged);
   }
@@ -63,7 +65,15 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     // Always queue the snapshot. An earlier write may still be in flight;
     // the equality check must happen when this queued task actually executes.
     _saveQueue = _saveQueue.then((_) async {
-      if (text == _lastSavedText) return;
+      if (text == _lastSavedText) {
+        if (mounted) {
+          setState(() {
+            _saveError = null;
+            _isSaving = false;
+          });
+        }
+        return;
+      }
       if (mounted) {
         setState(() {
           _isSaving = true;
@@ -92,7 +102,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
 
     final currentText = _controller.text;
     if (currentText != _lastSavedText) {
-      _enqueueSave(currentText, createRevision: true);
+      _enqueueSave(currentText, createRevision: false);
       await _saveQueue;
     }
     if (!mounted) return;
@@ -103,6 +113,14 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
       return;
     }
 
+    if (currentText != _sessionStartText) {
+      await _repository.createRevisionSnapshot(
+        chapterId: widget.chapter.id,
+        bodySnapshot: _sessionStartText,
+      );
+      _sessionStartText = currentText;
+    }
+
     final restoredText = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) => RevisionHistoryScreen(chapterId: widget.chapter.id),
@@ -111,6 +129,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     if (!mounted || restoredText == null) return;
 
     _lastSavedText = restoredText;
+    _sessionStartText = restoredText;
     _controller.value = TextEditingValue(
       text: restoredText,
       selection: TextSelection.collapsed(offset: restoredText.length),
@@ -128,10 +147,18 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     if (!mounted) return;
     final currentText = _controller.text;
     if (currentText != _lastSavedText) {
-      _enqueueSave(currentText, createRevision: true);
+      _enqueueSave(currentText, createRevision: false);
       await _saveQueue;
     } else {
       _saveError = null;
+    }
+    if (!mounted) return;
+    if (_saveError == null && currentText != _sessionStartText) {
+      await _repository.createRevisionSnapshot(
+        chapterId: widget.chapter.id,
+        bodySnapshot: _sessionStartText,
+      );
+      _sessionStartText = currentText;
     }
     if (!mounted) return;
     if (_saveError != null) {
