@@ -12,7 +12,7 @@ Novelis, kurgu ve kurgu dışı yazarları için geliştirilen Flutter tabanlı,
 ## Android Studio ile APK/AAB
 Flutter, Android Studio'dan APK/AAB alınmasına engel değildir. Flutter SDK ile Android Studio Flutter/Dart eklentileri kurulduğunda Android platform host projesi üzerinden üretim yapılabilir.
 
-Flutter Android host klasörü henüz depoda bulunmuyor. Kurulum adımları ve dikkat edilmesi gerekenler için [FLUTTER_MIGRATION.md](FLUTTER_MIGRATION.md) dosyasına bak.
+Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum, Gradle Wrapper üretimi ve Android Studio adımları için [FLUTTER_MIGRATION.md](FLUTTER_MIGRATION.md) dosyasına bak.
 
 ## Mevcut geliştirme durumu
 - Kurgu / kurgu dışı proje oluşturma ve listeleme
@@ -36,4 +36,4 @@ Flutter Android host klasörü henüz depoda bulunmuyor. Kurulum adımları ve d
 - API anahtarları ve kullanım limitleri mobil uygulamada tutulmaz; backend tarafında korunur.
 
 ## Build durumu
-Bu çalışma sırasında Flutter/Gradle derlemesi veya APK/AAB üretimi yapılmadı. Flutter Android host klasörü oluşturulup Android Studio üzerinden kullanıcı tarafından derlenmelidir.
+Flutter Android host kaynakları eklendi. Bu çalışma sırasında Flutter/Gradle derlemesi veya APK/AAB üretimi yapılmadı. Yerel Flutter SDK ile platform dosyaları/Gradle Wrapper tamamlandıktan sonra kullanıcı Android Studio'dan derleyebilir.
