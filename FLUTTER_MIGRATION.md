@@ -95,3 +95,11 @@ Kod değişiklikleri mantıksal olarak gözden geçirildi. Flutter analyze, Grad
 - Çakışma çözümü son güncellenme zamanına göre yapılır; revision kayıtları değişmezdir.
 - Aynı cihazdaki yerel kitaplık farklı bir Supabase hesabına otomatik aktarılmaz.
 - Google Play Billing ve ücretli abonelik doğrulaması henüz tamamlanmadı; AI günlük ücretsiz kota şu an sunucu tarafında 10 istek olarak ayarlanmıştır.
+
+## Pro abonelik
+
+- Aylık ve yıllık ürün kimlikleri `novelis_pro_monthly` / `novelis_pro_yearly` olarak tanımlıdır.
+- Fiyatlar Google Play Console'dan alınır; kaynak kodda sabit fiyat yoktur.
+- Satın alma token'ı Google Play Developer API üzerinden Edge Function'da doğrulanır, onaylanır ve yalnızca SHA-256 özeti saklanır.
+- Pro AI kotası varsayılan 100/gün, ücretsiz kota 10/gündür; sunucu sırlarıyla ayarlanabilir.
+- Google Play ürünleri, servis hesabı ve Supabase sırları olmadan satın alma akışı canlı çalışmaz.
