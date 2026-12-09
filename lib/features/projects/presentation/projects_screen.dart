@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/backend/supabase_auth_service.dart';
+import '../../sync/data/cloud_sync_service.dart';
+
 import '../data/project_repository.dart';
 import '../domain/project.dart';
 import 'archived_projects_screen.dart';
@@ -16,6 +19,7 @@ class ProjectsScreen extends StatefulWidget {
 class _ProjectsScreenState extends State<ProjectsScreen> {
   final _repository = ProjectRepository();
   late Future<List<Project>> _projectsFuture;
+  bool _isSyncing = false;
 
   @override
   void initState() {
@@ -25,6 +29,57 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   void _reload() {
     setState(() => _projectsFuture = _repository.getProjects());
+  }
+
+  Future<void> _syncCloud() async {
+    if (_isSyncing) return;
+    final auth = SupabaseAuthService();
+    if (!auth.isConfigured) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bulut senkronizasyonu için Supabase ayarları gerekli.'),
+        ),
+      );
+      return;
+    }
+    if (!auth.isSignedIn) {
+      try {
+        await auth.signInWithGoogle();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Google girişini tamamla, ardından senkronizasyon simgesine tekrar dokun.'),
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Giriş başlatılamadı: $error')),
+        );
+      }
+      return;
+    }
+
+    setState(() => _isSyncing = true);
+    try {
+      final result = await CloudSyncService().sync();
+      if (!mounted) return;
+      _reload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Senkronizasyon tamamlandı · ${result.uploaded} gönderildi · ${result.downloaded} alındı · ${result.deleted} silme işlendi.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Senkronizasyon başarısız: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSyncing = false);
+    }
   }
 
   Future<void> _showProjectDialog({Project? project}) async {
@@ -227,6 +282,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               if (mounted) _reload();
             },
             icon: const Icon(Icons.delete_outline_rounded),
+          ),
+          IconButton(
+            tooltip: 'Bulut senkronizasyonu',
+            onPressed: _isSyncing ? null : _syncCloud,
+            icon: _isSyncing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.cloud_sync_outlined),
           ),
           IconButton(
             tooltip: 'Yenile',
