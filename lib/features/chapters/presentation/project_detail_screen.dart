@@ -587,7 +587,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.file_open_outlined),
-                  title: Text('TXT / Markdown içe aktar'),
+                  title: Text('TXT / MD / DOCX / PDF / EPUB içe aktar'),
                 ),
               ),
               const PopupMenuDivider(),
