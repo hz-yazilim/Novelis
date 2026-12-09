@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:docx_creator/docx_creator.dart';
-import 'package:epub_builder/epub_builder.dart' as epub_builder;
+import 'package:archive/archive.dart';
 import 'package:epubx/epubx.dart' as epubx;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -354,22 +354,90 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     setState(() => _isExporting = true);
     try {
       final chapters = await _loadExportableChapters();
-      final book = epub_builder.EpubBook.create(
-        title: widget.project.title,
-        authors: const ['Novelis'],
+      final archive = Archive();
+
+      void addTextFile(String path, String value) {
+        final bytes = utf8.encode(value);
+        archive.addFile(ArchiveFile(path, bytes.length, bytes));
+      }
+
+      final mimeBytes = utf8.encode('application/epub+zip');
+      archive.addFile(ArchiveFile('mimetype', mimeBytes.length, mimeBytes));
+      addTextFile(
+        'META-INF/container.xml',
+        '''<?xml version="1.0" encoding="UTF-8"?>
+<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>''',
       );
-      for (final chapter in chapters) {
-        book.add(
-          epub_builder.EpubChapter.fromBodyHtml(
-            chapter.title,
-            _chapterBodyAsHtml(chapter.body),
-          ),
+
+      final manifestItems = <String>[
+        '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
+      ];
+      final spineItems = <String>[];
+      final navigationItems = <String>[];
+
+      for (var index = 0; index < chapters.length; index++) {
+        final chapter = chapters[index];
+        final chapterId = 'chapter-${index + 1}';
+        final chapterFile = 'chapter-${index + 1}.xhtml';
+        manifestItems.add(
+          '<item id="$chapterId" href="$chapterFile" media-type="application/xhtml+xml"/>',
+        );
+        spineItems.add('<itemref idref="$chapterId"/>');
+        navigationItems.add(
+          '<li><a href="$chapterFile">${_escapeHtml(chapter.title)}</a></li>',
+        );
+
+        addTextFile(
+          'OEBPS/$chapterFile',
+          '''<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr">
+  <head><title>${_escapeHtml(chapter.title)}</title></head>
+  <body>
+    <section epub:type="chapter">
+      <h1>${_escapeHtml(chapter.title)}</h1>
+      ${_chapterBodyAsHtml(chapter.body)}
+    </section>
+  </body>
+</html>''',
         );
       }
-      final encoded = epub_builder.EpubWriter(book).encode();
-      if (encoded == null || encoded.isEmpty) {
-        throw StateError('EPUB dosyası oluşturulamadı.');
-      }
+
+      addTextFile(
+        'OEBPS/nav.xhtml',
+        '''<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr">
+  <head><title>İçindekiler</title></head>
+  <body>
+    <nav epub:type="toc" id="toc">
+      <h1>İçindekiler</h1>
+      <ol>${navigationItems.join()}</ol>
+    </nav>
+  </body>
+</html>''',
+      );
+
+      final modified = DateTime.now().toUtc().toIso8601String();
+      addTextFile(
+        'OEBPS/content.opf',
+        '''<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id" xml:lang="tr">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="pub-id">urn:novelis:${widget.project.id}</dc:identifier>
+    <dc:title>${_escapeHtml(widget.project.title)}</dc:title>
+    <dc:language>tr</dc:language>
+    <dc:creator>Novelis</dc:creator>
+    <meta property="dcterms:modified">${modified}</meta>
+  </metadata>
+  <manifest>${manifestItems.join()}</manifest>
+  <spine>${spineItems.join()}</spine>
+</package>''',
+      );
+
+      final encoded = ZipEncoder().encode(archive, level: 0);
       await _shareBytes(
         bytes: encoded,
         extension: 'epub',
