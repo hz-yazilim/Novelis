@@ -104,7 +104,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       }
 
       final rawName = file.name.replaceFirst(
-        RegExp(r'\.(txt|md|docx|pdf),
+        RegExp(r'\.(txt|md|docx|pdf)$', caseSensitive: false),
         '',
       );
       final titleController = TextEditingController(
