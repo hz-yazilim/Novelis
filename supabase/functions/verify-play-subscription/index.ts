@@ -157,6 +157,12 @@ const handleRequest = withSupabase(
         return json({ error: 'Google Play could not verify this purchase.' }, 400);
       }
 
+      const linkedAccountId =
+        purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+      if (linkedAccountId && linkedAccountId !== userId) {
+        return json({ error: 'This purchase is linked to a different Novelis account.' }, 409);
+      }
+
       const lineItems = Array.isArray(purchase.lineItems)
         ? purchase.lineItems
         : [];
