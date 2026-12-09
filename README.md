@@ -24,6 +24,8 @@ Flutter Android host klasörü henüz depoda bulunmuyor. Kurulum adımları ve d
 - 850 ms debounce ile otomatik kayıt
 - Kelime ve karakter sayacı
 - Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
+- TXT / Markdown belgelerini yeni bölüm olarak içe aktarma (8 MB sınırı, UTF-8 doğrulaması)
+- Bölüm metnini TXT dosyası olarak paylaşma / dışa aktarma
 - SQLite veritabanı sürüm 3 ve mevcut kurulumlar için güvenli şema yükseltmeleri
 - SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
