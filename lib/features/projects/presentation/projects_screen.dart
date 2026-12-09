@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
 import 'archived_projects_screen.dart';
+import 'deleted_projects_screen.dart';
 import '../../chapters/presentation/project_detail_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
@@ -163,7 +164,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Proje silinsin mi?'),
         content: Text(
-          '"${project.title}" silinmiş olarak işaretlenecek ve normal listeden kaldırılacak. Bu işlem bölüm ve metinlerini de kalıcı olarak silmez; kurtarma özelliğini daha sonra ekleyeceğiz.',
+          '"${project.title}" silinmiş olarak işaretlenecek ve normal listeden kaldırılacak. Bölümler ve metinler korunur. Projeyi Çöp Kutusu ekranından geri alabilirsin.',
         ),
         actions: [
           TextButton(
@@ -214,6 +215,18 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               if (mounted) _reload();
             },
             icon: const Icon(Icons.archive_outlined),
+          ),
+          IconButton(
+            tooltip: 'Çöp kutusu',
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const DeletedProjectsScreen(),
+                ),
+              );
+              if (mounted) _reload();
+            },
+            icon: const Icon(Icons.delete_outline_rounded),
           ),
           IconButton(
             tooltip: 'Yenile',
