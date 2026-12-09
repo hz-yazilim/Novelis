@@ -191,7 +191,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Kaynak silinsin mi?'),
-        content: Text('" ${source.title}" kaynakçasından kaldırılacak.'),
+        content: Text('"${source.title}" kaynakçasından kaldırılacak.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
