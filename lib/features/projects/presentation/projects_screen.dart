@@ -60,9 +60,35 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       return;
     }
 
-    setState(() => _isSyncing = true);
+    final syncService = CloudSyncService();
     try {
-      final result = await CloudSyncService().sync();
+      if (!await syncService.hasSyncConsent()) {
+        if (!mounted) return;
+        final consent = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Bulut senkronizasyonunu aç'),
+            content: const Text(
+              'Bu cihazdaki projelerin, bölüm metinlerin, sürüm geçmişin, karakterlerin, kaynakçan ve kurgu notların Supabase hesabına aktarılır. Aynı hesapla diğer cihazlarında da eşitlenir. İlk eşitlemede bu cihazın yerel kitaplığı bu hesaba bağlanır. Devam etmek istiyor musun?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Şimdi değil'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Kabul et ve devam et'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || consent != true) return;
+        await syncService.grantSyncConsent();
+      }
+
+      setState(() => _isSyncing = true);
+      final result = await syncService.sync();
       if (!mounted) return;
       _reload();
       ScaffoldMessenger.of(context).showSnackBar(
