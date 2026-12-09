@@ -76,6 +76,96 @@ class ChapterRepository {
     });
   }
 
+  Future<void> updateChapterTitle({
+    required String chapterId,
+    required String title,
+  }) async {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError('Bölüm başlığı boş olamaz.');
+    }
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'chapters',
+        columns: ['project_id'],
+        where: 'id = ?',
+        whereArgs: [chapterId],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('Bölüm artık mevcut değil.');
+      final updatedAt = DateTime.now().millisecondsSinceEpoch;
+      await txn.update(
+        'chapters',
+        {'title': normalizedTitle, 'updated_at': updatedAt},
+        where: 'id = ?',
+        whereArgs: [chapterId],
+      );
+      await txn.update(
+        'projects',
+        {'updated_at': updatedAt},
+        where: 'id = ?',
+        whereArgs: [rows.first['project_id']],
+      );
+    });
+  }
+
+  Future<void> deleteChapter(String chapterId) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'chapters',
+        columns: ['project_id'],
+        where: 'id = ?',
+        whereArgs: [chapterId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return;
+      await txn.delete('chapters', where: 'id = ?', whereArgs: [chapterId]);
+      await txn.update(
+        'projects',
+        {'updated_at': DateTime.now().millisecondsSinceEpoch},
+        where: 'id = ?',
+        whereArgs: [rows.first['project_id']],
+      );
+    });
+  }
+
+  Future<void> reorderChapters(String projectId, List<String> chapterIds) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      final existingRows = await txn.query(
+        'chapters',
+        columns: ['id'],
+        where: 'project_id = ?',
+        whereArgs: [projectId],
+      );
+      final existingIds = existingRows.map((row) => row['id'] as String).toSet();
+      if (chapterIds.length != existingIds.length ||
+          chapterIds.toSet().length != chapterIds.length ||
+          !chapterIds.toSet().containsAll(existingIds)) {
+        throw ArgumentError('Bölüm sıralaması geçersiz.');
+      }
+
+      final batch = txn.batch();
+      for (var index = 0; index < chapterIds.length; index++) {
+        batch.update(
+          'chapters',
+          {'sort_order': index},
+          where: 'id = ? AND project_id = ?',
+          whereArgs: [chapterIds[index], projectId],
+        );
+      }
+      await batch.commit(noResult: true);
+      await txn.update(
+        'projects',
+        {'updated_at': DateTime.now().millisecondsSinceEpoch},
+        where: 'id = ?',
+        whereArgs: [projectId],
+      );
+    });
+  }
+
   Future<void> saveChapterBody(
     String chapterId,
     String body, {
