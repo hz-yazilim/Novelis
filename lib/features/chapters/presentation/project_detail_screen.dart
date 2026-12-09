@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:docx_creator/docx_creator.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../characters/presentation/characters_screen.dart';
@@ -49,7 +50,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['txt', 'md'],
+        allowedExtensions: const ['txt', 'md', 'docx', 'pdf'],
         withData: true,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
@@ -63,21 +64,47 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         return;
       }
       final bytes = file.bytes;
-      if (bytes == null) {
+      if (bytes == null || bytes.isEmpty) {
         throw const FormatException('Dosya içeriği okunamadı.');
       }
 
-      var body = utf8.decode(bytes, allowMalformed: false);
-      if (body.startsWith('\uFEFF')) body = body.substring(1);
-      if (body.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Boş bir belge içe aktarılamaz.')),
+      final extension = file.name.split('.').last.toLowerCase();
+      late final String body;
+      switch (extension) {
+        case 'pdf':
+          body = (await PdfReader.loadFromBytes(bytes)).text;
+          break;
+        case 'docx':
+          final document = await DocxReader.loadFromBytes(bytes);
+          body = document.elements
+              .whereType<DocxParagraph>()
+              .map(
+                (paragraph) => paragraph.children
+                    .whereType<DocxText>()
+                    .map((run) => run.content)
+                    .join(),
+              )
+              .where((paragraph) => paragraph.trim().isNotEmpty)
+              .join('\\n\\n');
+          break;
+        case 'txt':
+        case 'md':
+          body = utf8.decode(bytes, allowMalformed: false);
+          break;
+        default:
+          throw const FormatException('Bu dosya biçimi desteklenmiyor.');
+      }
+
+      final normalizedBody =
+          body.startsWith('\\uFEFF') ? body.substring(1) : body;
+      if (normalizedBody.trim().isEmpty) {
+        throw const FormatException(
+          'Belgede aktarılabilir metin bulunamadı. Taranmış PDF dosyaları OCR gerektirir.',
         );
-        return;
       }
 
       final rawName = file.name.replaceFirst(
-        RegExp(r'\.(txt|md)$', caseSensitive: false),
+        RegExp(r'\\.(txt|md|docx|pdf)$', caseSensitive: false),
         '',
       );
       final titleController = TextEditingController(
@@ -98,7 +125,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                '${body.length} karakter · ${_countWords(body)} kelime',
+                '${normalizedBody.length} karakter · ${_countWords(normalizedBody)} kelime',
                 style: Theme.of(dialogContext).textTheme.bodySmall,
               ),
               const SizedBox(height: 6),
@@ -128,21 +155,19 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         final chapter = await _repository.createChapterWithBody(
           projectId: widget.project.id,
           title: titleController.text,
-          body: body,
+          body: normalizedBody,
         );
         if (!mounted) return;
         setState(_reload);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"\${chapter.title}" yeni bölüm olarak eklendi.')),
+          SnackBar(content: Text('"\\${chapter.title}" yeni bölüm olarak eklendi.')),
         );
       }
       titleController.dispose();
-    } on FormatException {
+    } on FormatException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Dosya UTF-8 metin biçiminde değil veya bozuk.'),
-        ),
+        SnackBar(content: Text(error.message)),
       );
     } catch (error) {
       if (!mounted) return;
@@ -222,6 +247,61 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Kitap dışa aktarılamadı: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  Future<void> _exportBookAsOffice({required bool pdf}) async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final chapters = await _repository.getChapters(widget.project.id);
+      if (!mounted) return;
+      if (chapters.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Dışa aktarılacak bölüm bulunmuyor.')),
+        );
+        return;
+      }
+
+      final builder = docx()..h1(widget.project.title);
+      for (final chapter in chapters) {
+        builder.h2(chapter.title);
+        final paragraphs = chapter.body
+            .replaceAll('\\r\\n', '\\n')
+            .split(RegExp(r'\\n\\s*\\n'));
+        for (final paragraph in paragraphs) {
+          if (paragraph.trim().isNotEmpty) builder.p(paragraph.trim());
+        }
+      }
+      final document = builder.build();
+      final bytes = pdf
+          ? await PdfExporter().exportToBytes(document)
+          : await DocxExporter().exportToBytes(document);
+      final extension = pdf ? 'pdf' : 'docx';
+      final fileName = '${_safeFileName(widget.project.title)}.$extension';
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              Uint8List.fromList(bytes),
+              mimeType: pdf
+                  ? 'application/pdf'
+                  : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              name: fileName,
+            ),
+          ],
+          fileNameOverrides: [fileName],
+          subject: widget.project.title,
+          title: pdf ? 'Novelis kitabını PDF aktar' : 'Novelis kitabını Word aktar',
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Belge dışa aktarılamadı: $error')),
       );
     } finally {
       if (mounted) setState(() => _isExporting = false);
@@ -402,7 +482,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             onSelected: (value) {
               if (value == 'import') _importTextFile();
               if (value == 'txt') _exportBook(markdown: false);
-              if (value == 'md') _exportBook(markdown: true);
+              if (value == 'md') _exportBook(markdown: true);\n              if (value == 'docx') _exportBookAsOffice(pdf: false);\n              if (value == 'pdf') _exportBookAsOffice(pdf: true);
             },
             itemBuilder: (context) => [
               const PopupMenuItem(
@@ -430,6 +510,24 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.code_rounded),
                   title: Text('Kitabın tamamını Markdown aktar'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'docx',
+                enabled: !_isExporting,
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.article_outlined),
+                  title: Text('Kitabın tamamını Word (DOCX) aktar'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'pdf',
+                enabled: !_isExporting,
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.picture_as_pdf_outlined),
+                  title: Text('Kitabın tamamını PDF aktar'),
                 ),
               ),
             ],
