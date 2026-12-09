@@ -16,11 +16,15 @@ Flutter Android host klasörü henüz depoda bulunmuyor. Kurulum adımları ve d
 
 ## Mevcut geliştirme durumu
 - Kurgu / kurgu dışı proje oluşturma ve listeleme
-- Projeye bağlı bölüm oluşturma ve sıralı listeleme
+- Projeye bağlı bölüm oluşturma, adlandırma, silme ve sürükleyerek sıralama
+- Kurgu projelerinde karakter profilleri ve karakterler arası ilişkiler
+- Kurgu dışı projelerde kaynakça, yayın bilgileri ve künye kopyalama
+- Proje düzenleme, arşivleme, geri yükleme ve çöp kutusu
 - Yerel SQLite üzerinden bölüm metni saklama
 - 850 ms debounce ile otomatik kayıt
 - Kelime ve karakter sayacı
 - Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
+- SQLite veritabanı sürüm 3 ve mevcut kurulumlar için güvenli şema yükseltmeleri
 - SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
 ## Temel ürün ilkeleri
