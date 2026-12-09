@@ -30,7 +30,7 @@ class _DeletedProjectsScreenState extends State<DeletedProjectsScreen> {
       if (!mounted) return;
       setState(_reload);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('" ${project.title}" projesi geri yüklendi.')),
+        SnackBar(content: Text('"${project.title}" projesi geri yüklendi.')),
       );
     } catch (error) {
       if (!mounted) return;
