@@ -234,7 +234,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     } on FormatException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
+        SnackBar(content: Text(error.message.toString())),
       );
     } catch (error) {
       if (!mounted) return;
