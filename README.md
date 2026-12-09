@@ -1,27 +1,24 @@
 # Novelis
 
-Novelis is a native Android writing studio for fiction and nonfiction authors.
+Novelis, kurgu ve kurgu dışı yazarları için geliştirilen Flutter tabanlı, Android öncelikli AI yazı stüdyosudur.
 
-## Current foundation
-- Kotlin + Jetpack Compose + Material 3
-- Single-activity app architecture
-- Dark/light system-aware theme foundation
-- Feature-first package structure
-- Android-first; no Flutter
+## Teknoloji yönü
+- Flutter + Dart
+- Material 3 tasarım sistemi
+- Yerel öncelikli SQLite veri katmanı
+- Özellik bazlı klasör yapısı
+- İleride Supabase senkronizasyonu ve güvenli AI backend entegrasyonu
 
-## Open in Android Studio
-Open this repository as a project. Use JDK 17 and Android SDK 36. Allow Gradle sync to finish before running the app.
+## Android Studio ile APK
+Flutter, Android Studio'dan APK alınmasına engel değildir. Flutter SDK ile Android Studio Flutter/Dart eklentileri kurulduğunda Android platform host projesi üzerinden APK üretilebilir. Platform host klasörü henüz bu geçiş dalında oluşturulmadı; Flutter SDK ile kontrollü biçimde üretilecek.
 
-## Planned architecture
-- `core/`: design system, navigation, database, networking, security
-- `feature/`: dashboard, library, projects, editor, readers, AI studio, export
-- `domain/`: models, repositories, use cases
-- `data/`: repository implementations and data sources
+## Geliştirme durumu
+Flutter temel uygulama kabuğu, tema, SQLite şeması, proje modeli, repository ve proje oluşturma/listeleme ekranı eklendi. Derleme veya APK üretimi bu aşamada yapılmadı.
 
-## Product principles
-- Manuscript content is never overwritten by AI without explicit author acceptance.
-- Local-first editing with recoverable revisions and later cloud sync.
-- Each project/document has an isolated AI memory scope.
-- API secrets and usage enforcement belong on the backend, never in the Android client.
+Mevcut Kotlin/Compose başlangıcı `main` dalında korunur. Flutter geçişi ayrı `flutter-migration` dalında ilerletilir; eski kaynaklar geçiş tamamlanmadan silinmez.
 
-This is the initial application foundation; backend integrations and feature modules will be added incrementally.
+## Temel ürün ilkeleri
+- Yazarın metni AI tarafından açık onay olmadan değiştirilmez.
+- Çevrimdışı yazma ve kurtarılabilir revizyonlar temel gereksinimdir.
+- Her proje ve belge kendi AI hafıza alanına sahip olur.
+- API anahtarları ve kullanım limitleri mobil uygulamada tutulmaz; backend tarafında korunur.
