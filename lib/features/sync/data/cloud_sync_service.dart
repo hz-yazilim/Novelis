@@ -241,15 +241,21 @@ class CloudSyncService {
       }
     });
 
+    final remoteDeletes = <String, Set<String>>{};
     for (final tombstone in allTombstones.values) {
       final entityType = tombstone['entity_type'] as String;
       final remoteTable = _entityTables[entityType];
       if (remoteTable == null) continue;
+      remoteDeletes
+          .putIfAbsent(remoteTable, () => <String>{})
+          .add(tombstone['record_id'] as String);
+    }
+    for (final entry in remoteDeletes.entries) {
       await client
-          .from(remoteTable)
+          .from(entry.key)
           .delete()
           .eq('owner_id', userId)
-          .eq('id', tombstone['record_id']);
+          .inFilter('id', entry.value.toList());
     }
 
     if (localTombstones.isNotEmpty) {
