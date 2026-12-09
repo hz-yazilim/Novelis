@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
+import 'revision_history_screen.dart';
 
 class ChapterEditorScreen extends StatefulWidget {
   const ChapterEditorScreen({super.key, required this.chapter});
@@ -71,6 +72,39 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
     });
   }
 
+  Future<void> _openRevisionHistory() async {
+    _debounce?.cancel();
+    await _saveQueue;
+    if (!mounted) return;
+
+    final currentText = _controller.text;
+    if (currentText != _lastSavedText) {
+      _enqueueSave(currentText, createRevision: true);
+      await _saveQueue;
+    }
+    if (!mounted) return;
+    if (_saveError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Önce metni kaydetmeliyiz. Tekrar deneyebilirsin.')),
+      );
+      return;
+    }
+
+    final restoredText = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => RevisionHistoryScreen(chapterId: widget.chapter.id),
+      ),
+    );
+    if (!mounted || restoredText == null) return;
+
+    _lastSavedText = restoredText;
+    _controller.value = TextEditingValue(
+      text: restoredText,
+      selection: TextSelection.collapsed(offset: restoredText.length),
+    );
+    setState(() {});
+  }
+
   Future<void> _leaveEditor() async {
     if (_isLeaving) return;
     _isLeaving = true;
@@ -124,6 +158,11 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
           ),
           title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
+            IconButton(
+              tooltip: 'Sürüm geçmişi',
+              onPressed: _isSaving ? null : _openRevisionHistory,
+              icon: const Icon(Icons.history_rounded),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: Center(
