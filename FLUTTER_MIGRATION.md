@@ -27,6 +27,7 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 - `lib/features/sources`: kurgu dışı kaynakça, yayın bilgileri ve künye kopyalama
 - `lib/features/story_memory`: kurgu evren notları ve olay zaman çizelgesi
 - `lib/features/ai`: proje bağlamı derleyicisi, AI görevleri ve Supabase Edge Function istemcisi
+- `lib/features/sync`: hesap bazlı Supabase bulut eşitlemesi, son güncellenme karşılaştırması ve silme tombstone yönetimi
 
 ## Şu an çalışan kaynak akışı
 
@@ -82,4 +83,15 @@ Kod değişiklikleri mantıksal olarak gözden geçirildi. Flutter analyze, Grad
 - Google OAuth sağlayıcısı ve `com.hzyazilim.novelis://login-callback/` yönlendirmesi Supabase panelinde izin listesine eklenmelidir.
 - AI bağlamı yerel veritabanından hazırlanır; seçili metin ve sınırlı proje hafızası kullanıcı isteğiyle sunucuya gönderilir.
 - AI önerisi editöre otomatik yazılmaz; yazarın açıkça eklemesi gerekir.
+- Bulut eşitleme ilk yüklemeden önce açık onay ister; yerel kitaplık ilk eşitlemede tek Supabase hesabına bağlanır.
+- Senkronizasyon silinen bölümleri, karakterleri, ilişkileri, kaynakları, evren notlarını ve zaman çizelgesi olaylarını tombstone kayıtlarıyla diğer cihazlara taşır.
 - Ücretsiz günlük AI kotası sunucu tarafında varsayılan 10 istektir. Ücretli abonelik ve Google Play Billing henüz tamamlanmadı.
+
+## Bulut eşitleme
+
+- Supabase SQL Editor'da önce `supabase/setup/cloud_sync.sql`, AI kullanımı için de `supabase/setup/ai_usage.sql` çalıştırılır.
+- Bulut eşitleme yalnızca kullanıcı düğmeye bastığında çalışır; arka plan eşitlemesi yoktur.
+- Her tablo RLS ile `auth.uid()` hesabına sınırlandırılmıştır.
+- Çakışma çözümü son güncellenme zamanına göre yapılır; revision kayıtları değişmezdir.
+- Aynı cihazdaki yerel kitaplık farklı bir Supabase hesabına otomatik aktarılmaz.
+- Google Play Billing ve ücretli abonelik doğrulaması henüz tamamlanmadı; AI günlük ücretsiz kota şu an sunucu tarafında 10 istek olarak ayarlanmıştır.
