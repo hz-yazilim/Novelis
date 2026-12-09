@@ -5,6 +5,7 @@ import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
 import '../../characters/presentation/characters_screen.dart';
+import '../../sources/presentation/sources_screen.dart';
 
 class ProjectDetailScreen extends StatefulWidget {
   const ProjectDetailScreen({super.key, required this.project});
@@ -207,6 +208,16 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 ),
               ),
               icon: const Icon(Icons.people_alt_outlined),
+            ),
+          if (widget.project.type == ProjectType.nonfiction)
+            IconButton(
+              tooltip: 'Kaynakça',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SourcesScreen(projectId: widget.project.id),
+                ),
+              ),
+              icon: const Icon(Icons.library_books_outlined),
             ),
         ],
       ),
