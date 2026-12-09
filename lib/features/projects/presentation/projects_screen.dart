@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../data/project_repository.dart';
 import '../domain/project.dart';
+import 'archived_projects_screen.dart';
 import '../../chapters/presentation/project_detail_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
@@ -24,16 +26,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     setState(() => _projectsFuture = _repository.getProjects());
   }
 
-  Future<void> _showCreateProjectDialog() async {
-    final titleController = TextEditingController();
-    final descriptionController = TextEditingController();
-    var type = ProjectType.fiction;
+  Future<void> _showProjectDialog({Project? project}) async {
+    final titleController = TextEditingController(text: project?.title ?? '');
+    final descriptionController =
+        TextEditingController(text: project?.description ?? '');
+    var type = project?.type ?? ProjectType.fiction;
 
-    final created = await showDialog<bool>(
+    final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Yeni proje'),
+          title: Text(project == null ? 'Yeni proje' : 'Projeyi düzenle'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -48,7 +51,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 TextField(
                   controller: descriptionController,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Açıklama (isteğe bağlı)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Açıklama (isteğe bağlı)'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<ProjectType>(
@@ -81,31 +85,113 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 if (titleController.text.trim().isEmpty) return;
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text('Oluştur'),
+              child: Text(project == null ? 'Oluştur' : 'Kaydet'),
             ),
           ],
         ),
       ),
     );
 
-    if (created == true) {
+    if (saved == true) {
       try {
-        await _repository.createProject(
-          title: titleController.text,
-          description: descriptionController.text,
-          type: type,
-        );
+        if (project == null) {
+          await _repository.createProject(
+            title: titleController.text,
+            description: descriptionController.text,
+            type: type,
+          );
+        } else {
+          await _repository.updateProject(
+            projectId: project.id,
+            title: titleController.text,
+            description: descriptionController.text,
+            type: type,
+          );
+        }
         if (!mounted) return;
         _reload();
       } catch (error) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Proje oluşturulamadı: $error')),
+          SnackBar(content: Text('Proje kaydedilemedi: $error')),
         );
       }
     }
     titleController.dispose();
     descriptionController.dispose();
+  }
+
+  Future<void> _archiveProject(Project project) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Proje arşivlensin mi?'),
+        content: Text(
+          '"${project.title}" arşive taşınacak. Bölümler ve metinler silinmeyecek; arşivden tekrar açabilirsin.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Arşivle'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.archiveProject(project.id);
+      if (!mounted) return;
+      _reload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Proje arşive taşındı.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Proje arşivlenemedi: $error')),
+      );
+    }
+  }
+
+  Future<void> _deleteProject(Project project) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Proje silinsin mi?'),
+        content: Text(
+          '"${project.title}" silinmiş olarak işaretlenecek ve normal listeden kaldırılacak. Bu işlem bölüm ve metinlerini de kalıcı olarak silmez; kurtarma özelliğini daha sonra ekleyeceğiz.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.softDeleteProject(project.id);
+      if (!mounted) return;
+      _reload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Proje silinmiş olarak işaretlendi.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Proje silinemedi: $error')),
+      );
+    }
   }
 
   @override
@@ -118,6 +204,18 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Arşiv',
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ArchivedProjectsScreen(),
+                ),
+              );
+              if (mounted) _reload();
+            },
+            icon: const Icon(Icons.archive_outlined),
+          ),
+          IconButton(
             tooltip: 'Yenile',
             onPressed: _reload,
             icon: const Icon(Icons.refresh_rounded),
@@ -125,7 +223,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showCreateProjectDialog,
+        onPressed: () => _showProjectDialog(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Yeni proje'),
       ),
@@ -146,9 +244,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           final projects = snapshot.data ?? const <Project>[];
           if (projects.isEmpty) {
             return _MessageState(
-              message: 'Henüz bir projen yok. İlk kitabını oluşturarak başlayabilirsin.',
+              message:
+                  'Henüz bir projen yok. İlk kitabını oluşturarak başlayabilirsin.',
               actionLabel: 'İlk projeni oluştur',
-              onAction: _showCreateProjectDialog,
+              onAction: () => _showProjectDialog(),
             );
           }
 
@@ -171,7 +270,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   Card(
                     margin: const EdgeInsets.only(bottom: 12),
                     child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
+                      contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                       leading: CircleAvatar(
                         backgroundColor: const Color(0xFFF1E8D8),
                         child: Icon(
@@ -189,17 +288,45 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         padding: const EdgeInsets.only(top: 5),
                         child: Text(
                           project.description.isEmpty
-                              ? (project.type == ProjectType.fiction ? 'Kurgu' : 'Kurgu dışı')
+                              ? (project.type == ProjectType.fiction
+                                  ? 'Kurgu'
+                                  : 'Kurgu dışı')
                               : project.description,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: PopupMenuButton<String>(
+                        tooltip: 'Proje işlemleri',
+                        onSelected: (value) {
+                          if (value == 'edit') {
+                            _showProjectDialog(project: project);
+                          } else if (value == 'archive') {
+                            _archiveProject(project);
+                          } else if (value == 'delete') {
+                            _deleteProject(project);
+                          }
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Düzenle'),
+                          ),
+                          PopupMenuItem(
+                            value: 'archive',
+                            child: Text('Arşivle'),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Sil'),
+                          ),
+                        ],
+                      ),
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => ProjectDetailScreen(project: project),
+                            builder: (_) =>
+                                ProjectDetailScreen(project: project),
                           ),
                         );
                       },
@@ -233,7 +360,11 @@ class _MessageState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.edit_note_rounded, size: 56, color: Color(0xFFC7A66A)),
+            const Icon(
+              Icons.edit_note_rounded,
+              size: 56,
+              color: Color(0xFFC7A66A),
+            ),
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 18),
