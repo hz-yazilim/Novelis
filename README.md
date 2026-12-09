@@ -24,8 +24,10 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - 850 ms debounce ile otomatik kayıt
 - Kelime ve karakter sayacı
 - Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
-- TXT / Markdown belgelerini yeni bölüm olarak içe aktarma (8 MB sınırı, UTF-8 doğrulaması)
-- Bölüm metnini TXT dosyası olarak paylaşma / dışa aktarma
+- TXT / Markdown / DOCX / metin tabanlı PDF / EPUB belgelerini yeni bölüm olarak içe aktarma (8 MB sınırı; PDF tarama/OCR kapsam dışı)
+- Tek bölümü TXT veya Markdown olarak dışa aktarma
+- Kitabın tamamını TXT, Markdown, DOCX, PDF veya EPUB olarak dışa aktarma
+- Editörde tüm eşleşmeleri bulma ve değiştirme
 - SQLite veritabanı sürüm 3 ve mevcut kurulumlar için güvenli şema yükseltmeleri
 - SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
