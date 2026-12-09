@@ -61,6 +61,24 @@ class AiContextRepository {
             limit: 20,
           )
         : const <Map<String, Object?>>[];
+    final relationships = projectType == 'fiction'
+        ? await db.rawQuery(
+            '''
+            SELECT
+              source.name AS from_name,
+              target.name AS to_name,
+              rel.relationship_type,
+              rel.description
+            FROM character_relationships rel
+            INNER JOIN characters source ON source.id = rel.from_character_id
+            INNER JOIN characters target ON target.id = rel.to_character_id
+            WHERE rel.project_id = ?
+            ORDER BY source.name COLLATE NOCASE, target.name COLLATE NOCASE
+            LIMIT 30
+            ''',
+            [projectId],
+          )
+        : const <Map<String, Object?>>[];
     final timeline = projectType == 'fiction'
         ? await db.query(
             'timeline_events',
@@ -160,6 +178,16 @@ class AiContextRepository {
         'EVREN NOTLARI',
         worldNotes.map((row) {
           return '[${row['category']}] ${row['title']}\n${row['content']}';
+        }),
+      );
+      addSection(
+        'KARAKTER İLİŞKİLERİ',
+        relationships.map((row) {
+          final description = row['description'] as String? ?? '';
+          return [
+            '${row['from_name']} → ${row['to_name']}: ${row['relationship_type']}',
+            if (description.isNotEmpty) description,
+          ].join('\n');
         }),
       );
       addSection(
