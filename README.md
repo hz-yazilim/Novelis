@@ -19,6 +19,7 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - Projeye bağlı bölüm oluşturma, adlandırma, silme ve sürükleyerek sıralama
 - Kurgu projelerinde karakter profilleri ve karakterler arası ilişkiler
 - Kurgu dışı projelerde kaynakça, yayın bilgileri ve künye kopyalama
+- Kurgu projelerinde evren notları (mekân, kurum, kural, nesne, kültür) ve sürüklenebilir olay zaman çizelgesi
 - Proje düzenleme, arşivleme, geri yükleme ve çöp kutusu
 - Yerel SQLite üzerinden bölüm metni saklama
 - 850 ms debounce ile otomatik kayıt
@@ -28,7 +29,7 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - Tek bölümü TXT veya Markdown olarak dışa aktarma
 - Kitabın tamamını TXT, Markdown, DOCX, PDF veya EPUB olarak dışa aktarma
 - Editörde tüm eşleşmeleri bulma ve değiştirme
-- SQLite veritabanı sürüm 3 ve mevcut kurulumlar için güvenli şema yükseltmeleri
+- SQLite veritabanı sürüm 4 ve mevcut kurulumlar için güvenli şema yükseltmeleri
 - SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
 ## Temel ürün ilkeleri
