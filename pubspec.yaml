@@ -21,6 +21,7 @@ dependencies:
   epub_builder: ^0.2.2
   epubx: ^4.0.0
   html: ^0.15.7
+  supabase_flutter: ^3.0.0
 
 dev_dependencies:
   flutter_test:
