@@ -26,6 +26,7 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 - `lib/features/characters`: kurgu karakter kartları ve karakterler arası ilişkiler
 - `lib/features/sources`: kurgu dışı kaynakça, yayın bilgileri ve künye kopyalama
 - `lib/features/story_memory`: kurgu evren notları ve olay zaman çizelgesi
+- `lib/features/ai`: proje bağlamı derleyicisi, AI görevleri ve Supabase Edge Function istemcisi
 
 ## Şu an çalışan kaynak akışı
 
@@ -73,3 +74,12 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 ## Doğrulama notu
 
 Kod değişiklikleri mantıksal olarak gözden geçirildi. Flutter analyze, Gradle, APK veya AAB derlemesi çalıştırılmadı; bu nedenle derleme başarısı iddia edilmez.
+
+## AI ve Supabase kurulumu
+
+- AI işlevi için `supabase/README.md` içindeki kurulum adımları gerekir.
+- Supabase proje URL'si ve publishable key çalışma/derleme argümanlarıyla verilir; OpenAI API key yalnızca Edge Function secret olarak tutulur.
+- Google OAuth sağlayıcısı ve `com.hzyazilim.novelis://login-callback/` yönlendirmesi Supabase panelinde izin listesine eklenmelidir.
+- AI bağlamı yerel veritabanından hazırlanır; seçili metin ve sınırlı proje hafızası kullanıcı isteğiyle sunucuya gönderilir.
+- AI önerisi editöre otomatik yazılmaz; yazarın açıkça eklemesi gerekir.
+- Ücretsiz günlük AI kotası sunucu tarafında varsayılan 10 istektir. Ücretli abonelik ve Google Play Billing henüz tamamlanmadı.
