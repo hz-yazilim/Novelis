@@ -35,7 +35,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
 
   int get _wordCount {
     final text = _controller.text.trim();
-    return text.isEmpty ? 0 : text.split(RegExp(r'\\s+')).length;
+    return text.isEmpty ? 0 : text.split(RegExp(r'\s+')).length;
   }
 
   void _onTextChanged() {
