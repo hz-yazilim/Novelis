@@ -178,7 +178,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     final text = value.text;
     final selection = value.selection;
     final cursor = selection.isValid ? selection.start : text.length;
-    final lineStart = text.lastIndexOf('\n', cursor > 0 ? cursor - 1 : 0) + 1;
+    final lineStart = cursor > 0 ? text.lastIndexOf('\n', cursor - 1) + 1 : 0;
     final updatedText = text.replaceRange(lineStart, lineStart, prefix);
     final shiftedSelection = selection.isValid
         ? TextSelection(
