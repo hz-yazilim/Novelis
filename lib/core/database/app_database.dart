@@ -14,7 +14,7 @@ class AppDatabase {
     final root = await getDatabasesPath();
     return openDatabase(
       p.join(root, 'novelis.db'),
-      version: 3,
+      version: 4,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
       },
@@ -22,6 +22,7 @@ class AppDatabase {
         await _createCoreTables(database);
         await _createCharacterTables(database);
         await _createSourceTables(database);
+        await _createStoryMemoryTables(database);
       },
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -29,6 +30,9 @@ class AppDatabase {
         }
         if (oldVersion < 3) {
           await _createSourceTables(database);
+        }
+        if (oldVersion < 4) {
+          await _createStoryMemoryTables(database);
         }
       },
     );
@@ -100,6 +104,42 @@ class AppDatabase {
     await database.execute('''
       CREATE INDEX idx_sources_project_title
       ON sources(project_id, title COLLATE NOCASE)
+    ''');
+  }
+
+  Future<void> _createStoryMemoryTables(DatabaseExecutor database) async {
+    await database.execute('''
+      CREATE TABLE world_notes (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        category TEXT NOT NULL CHECK(category IN ('place', 'organization', 'rule', 'object', 'culture', 'other')),
+        title TEXT NOT NULL,
+        content TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_world_notes_project_category
+      ON world_notes(project_id, category, title COLLATE NOCASE)
+    ''');
+    await database.execute('''
+      CREATE TABLE timeline_events (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        story_date TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_timeline_events_project_order
+      ON timeline_events(project_id, sort_order, created_at)
     ''');
   }
 
