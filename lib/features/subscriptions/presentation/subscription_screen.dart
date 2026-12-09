@@ -420,7 +420,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                       ? 'bilinmiyor'
                                       : MaterialLocalizations.of(context)
                                           .formatMediumDate(expiry))
-                              : 'Ücretsiz planda günlük 10 AI isteği. Pro planda günlük 100 AI isteği.',
+                              : 'Ücretsiz planda varsayılan günlük 10, Pro planda varsayılan günlük 100 AI isteği.',
                         ),
                         if (!signedIn) ...[
                           const SizedBox(height: 12),
@@ -443,7 +443,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 _productCard(
                   productId: 'novelis_pro_monthly',
                   fallbackTitle: 'Pro · Aylık',
-                  description: 'Her gün 100 AI isteği. Fiyat Google Play tarafından gösterilir.',
+                  description: 'Varsayılan günlük 100 AI isteği. Fiyat ve dönem Google Play tarafından gösterilir.',
                 ),
                 _productCard(
                   productId: 'novelis_pro_yearly',
@@ -474,7 +474,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ],
                 const SizedBox(height: 14),
                 Text(
-                  'Abonelikler Google Play üzerinden yönetilir. Satın alma yalnızca sunucu doğrulamasından sonra Pro yetkisi kazandırır.',
+                  'Aylık ve yıllık abonelikler Google Play üzerinden tahsil edilir ve yönetilir. Satın almadan önce mağazanın gösterdiği fiyatı ve yenileme dönemini kontrol et. Satın alma yalnızca sunucu doğrulamasından sonra Pro yetkisi kazandırır.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
