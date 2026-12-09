@@ -14,7 +14,7 @@ class AppDatabase {
     final root = await getDatabasesPath();
     return openDatabase(
       p.join(root, 'novelis.db'),
-      version: 4,
+      version: 5,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
       },
@@ -23,6 +23,7 @@ class AppDatabase {
         await _createCharacterTables(database);
         await _createSourceTables(database);
         await _createStoryMemoryTables(database);
+        await _createSyncTables(database);
       },
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -33,6 +34,9 @@ class AppDatabase {
         }
         if (oldVersion < 4) {
           await _createStoryMemoryTables(database);
+        }
+        if (oldVersion < 5) {
+          await _createSyncTables(database);
         }
       },
     );
@@ -104,6 +108,37 @@ class AppDatabase {
     await database.execute('''
       CREATE INDEX idx_sources_project_title
       ON sources(project_id, title COLLATE NOCASE)
+    ''');
+  }
+
+  Future<void> _createSyncTables(DatabaseExecutor database) async {
+    await database.execute('''
+      CREATE TABLE sync_state (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await database.execute('''
+      CREATE TABLE sync_tombstones (
+        id TEXT PRIMARY KEY,
+        entity_type TEXT NOT NULL CHECK(entity_type IN (
+          'chapter',
+          'character',
+          'relationship',
+          'source',
+          'world_note',
+          'timeline_event'
+        )),
+        record_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL,
+        UNIQUE(entity_type, record_id)
+      )
+    ''');
+    await database.execute('''
+      CREATE INDEX idx_sync_tombstones_deleted
+      ON sync_tombstones(deleted_at)
     ''');
   }
 
