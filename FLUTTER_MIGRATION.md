@@ -4,15 +4,18 @@ Flutter istemcisi artık doğrudan `main` dalında geliştiriliyor. Kotlin/Compo
 
 ## Android Studio ve APK
 
-Flutter, Android Studio üzerinden APK/AAB üretimini engellemez. Android Studio'da Flutter ve Dart eklentileri, bilgisayarda Flutter SDK gerekir. Flutter uygulamasının Android platform host klasörü `android/` altında bulunmalıdır.
+Flutter, Android Studio üzerinden APK/AAB üretimini engellemez. Android Studio'da Flutter ve Dart eklentileri, bilgisayarda Flutter SDK gerekir.
 
-Bu depoda henüz Flutter'ın `android/` host klasörü yok. Flutter SDK kurulu bilgisayarda depo kökünde şu komut çalıştırılarak yalnızca Android platformu üretilebilir:
+Flutter Android host kaynakları artık `android/` altında bulunuyor. Eski Kotlin/Compose başlangıcı kökteki `app/` ve Gradle dosyalarında korunmuştur; Flutter host ayrı Gradle projesidir ve uygulama kimliği `com.hzyazilim.novelis` olarak ayarlanmıştır.
+
+İlk kurulumda depo kökünde:
 
 ```bash
-flutter create --platforms=android .
+flutter create --platforms=android --project-name novelis --org com.hzyazilim .
+flutter pub get
 ```
 
-Komuttan önce mevcut native Gradle dosyaları ve uygulama kimliği kontrol edilmeli; oluşturulan `android/` klasöründe paket kimliği `com.hzyazilim.novelis` olarak doğrulanmalıdır. APK/AAB ve Gradle derlemesi bu çalışma sırasında çalıştırılmadı.
+Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosyalarını yerel Flutter SDK'dan oluşturur; ardından Android Studio'da **depo kökünü** aç. `android/local.properties` yalnızca bilgisayardaki Flutter/Android SDK yollarını tutar ve Git'e eklenmemelidir. APK/AAB veya Gradle derlemesi bu çalışma sırasında çalıştırılmadı.
 
 ## Mevcut Flutter mimarisi
 
