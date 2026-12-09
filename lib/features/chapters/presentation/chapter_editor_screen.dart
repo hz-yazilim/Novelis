@@ -10,6 +10,7 @@ import '../../ai/data/ai_context_repository.dart';
 import '../../ai/data/supabase_ai_assistant_gateway.dart';
 import '../../ai/domain/ai_writing_action.dart';
 import '../../ai/domain/ai_writing_request.dart';
+import '../../../core/backend/supabase_auth_service.dart';
 import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
 import 'revision_history_screen.dart';
@@ -306,6 +307,40 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                     'Bu istekle seçtiğin metin ve kitap hafızası güvenli sunucu üzerinden AI sağlayıcısına gönderilir. Öneri otomatik uygulanmaz; metnine eklemeyi sen seçersin.',
                   ),
                   const SizedBox(height: 14),
+                  if (!SupabaseAuthService().isSignedIn) ...[
+                    Text(
+                      SupabaseAuthService().isConfigured
+                          ? 'AI kullanımı için Google hesabınla giriş yapmalısın.'
+                          : 'AI için Supabase proje ayarları henüz yapılmamış.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (SupabaseAuthService().isConfigured) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: isGenerating
+                            ? null
+                            : () async {
+                                try {
+                                  await SupabaseAuthService().signInWithGoogle();
+                                  if (!dialogContext.mounted) return;
+                                  ScaffoldMessenger.of(this.context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Google giriş penceresi açıldı. Giriş tamamlanınca asistanı yeniden aç.',
+                                      ),
+                                    ),
+                                  );
+                                } catch (error) {
+                                  if (!dialogContext.mounted) return;
+                                  setDialogState(() => errorText = error.toString());
+                                }
+                              },
+                        icon: const Icon(Icons.login_rounded),
+                        label: const Text('Google ile giriş yap'),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                  ],
                   DropdownButtonFormField<AiWritingAction>(
                     value: selectedAction,
                     decoration: const InputDecoration(labelText: 'Yardım türü'),
