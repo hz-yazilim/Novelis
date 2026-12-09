@@ -187,12 +187,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         }
       } else {
         buffer.writeln(widget.project.title);
-        buffer.writeln('=' * widget.project.title.length);
+        buffer.writeln(List<String>.filled(widget.project.title.length, '=').join());
         buffer.writeln();
         for (var index = 0; index < chapters.length; index++) {
           final chapter = chapters[index];
           buffer.writeln(chapter.title);
-          buffer.writeln('-' * chapter.title.length);
+          buffer.writeln(List<String>.filled(chapter.title.length, '-').join());
           buffer.writeln();
           buffer.writeln(chapter.body.trimRight());
           if (index != chapters.length - 1) {
