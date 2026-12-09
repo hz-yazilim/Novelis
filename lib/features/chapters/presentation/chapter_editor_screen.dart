@@ -289,6 +289,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     var isGenerating = false;
     String? generatedText;
     String? errorText;
+    String? usageText;
 
     await showDialog<void>(
       context: context,
@@ -399,6 +400,13 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                     ),
                     const SizedBox(height: 8),
                     SelectableText(generatedText!),
+                    if (usageText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        usageText!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -432,7 +440,13 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                             ),
                           );
                           if (!dialogContext.mounted) return;
-                          setDialogState(() => generatedText = result);
+                          setDialogState(() {
+                            generatedText = result.text;
+                            if (result.used != null && result.dailyLimit != null) {
+                              final planLabel = result.plan == 'pro' ? 'Pro' : 'Ücretsiz';
+                              usageText = '$planLabel plan · Günlük AI kullanımı: ${result.used}/${result.dailyLimit}';
+                            }
+                          });
                         } catch (error) {
                           if (!dialogContext.mounted) return;
                           setDialogState(() => errorText = error.toString());
