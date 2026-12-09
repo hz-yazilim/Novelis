@@ -3,8 +3,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../ai/data/ai_context_repository.dart';
+import '../../ai/data/supabase_ai_assistant_gateway.dart';
+import '../../ai/domain/ai_writing_action.dart';
+import '../../ai/domain/ai_writing_request.dart';
 import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
 import 'revision_history_screen.dart';
@@ -257,6 +262,197 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     replaceController.dispose();
   }
 
+  Future<void> _openAiAssistant() async {
+    _debounce?.cancel();
+    await _saveQueue;
+    if (!mounted) return;
+
+    if (_controller.text != _lastSavedText) {
+      _enqueueSave(_controller.text, createRevision: false);
+      await _saveQueue;
+    }
+    if (!mounted) return;
+    if (_saveError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('AI işleminden önce metni kaydetmeliyiz.')),
+      );
+      return;
+    }
+
+    final selection = _controller.selection;
+    final selectedText = selection.isValid && !selection.isCollapsed
+        ? selection.textInside(_controller.text)
+        : '';
+    final instructionController = TextEditingController();
+    var selectedAction = AiWritingAction.continueWriting;
+    var isGenerating = false;
+    String? generatedText;
+    String? errorText;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Novelis AI yazma asistanı'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<AiWritingAction>(
+                    value: selectedAction,
+                    decoration: const InputDecoration(labelText: 'Yardım türü'),
+                    items: AiWritingAction.values
+                        .map(
+                          (action) => DropdownMenuItem(
+                            value: action,
+                            child: Text(action.label),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: isGenerating || generatedText != null
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              setDialogState(() => selectedAction = value);
+                            }
+                          },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: instructionController,
+                    enabled: !isGenerating && generatedText == null,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Asistana ne yapmasını istediğini anlat',
+                      hintText: 'Örn. Sahnenin gerilimini artır ama karakterin kararını değiştirme.',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  if (selectedText.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Seçili metin: ${selectedText.length} karakter',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  if (isGenerating) ...[
+                    const SizedBox(height: 18),
+                    const Center(child: CircularProgressIndicator()),
+                    const SizedBox(height: 8),
+                    const Center(child: Text('Kitap hafızası hazırlanıyor…')),
+                  ],
+                  if (errorText != null) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      errorText!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ],
+                  if (generatedText != null) ...[
+                    const SizedBox(height: 16),
+                    const Divider(),
+                    const Text(
+                      'AI önerisi — metnine eklemeden önce incele',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    SelectableText(generatedText!),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isGenerating
+                  ? null
+                  : () => Navigator.pop(dialogContext),
+              child: Text(generatedText == null ? 'Kapat' : 'Bitti'),
+            ),
+            if (generatedText == null)
+              FilledButton.icon(
+                onPressed: isGenerating
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          isGenerating = true;
+                          errorText = null;
+                        });
+                        try {
+                          final memory = await AiContextRepository()
+                              .buildForProject(widget.chapter.projectId);
+                          final result = await SupabaseAiAssistantGateway().generate(
+                            AiWritingRequest(
+                              projectId: widget.chapter.projectId,
+                              action: selectedAction,
+                              contextText: memory.contextText,
+                              instruction: instructionController.text.trim(),
+                              selectedText: selectedText,
+                            ),
+                          );
+                          if (!dialogContext.mounted) return;
+                          setDialogState(() => generatedText = result);
+                        } catch (error) {
+                          if (!dialogContext.mounted) return;
+                          setDialogState(() => errorText = error.toString());
+                        } finally {
+                          if (dialogContext.mounted) {
+                            setDialogState(() => isGenerating = false);
+                          }
+                        }
+                      },
+                icon: const Icon(Icons.auto_awesome_rounded),
+                label: const Text('Öneri oluştur'),
+              ),
+            if (generatedText != null) ...[
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: generatedText!));
+                  if (!dialogContext.mounted) return;
+                  ScaffoldMessenger.of(this.context).showSnackBar(
+                    const SnackBar(content: Text('AI önerisi kopyalandı.')),
+                  );
+                },
+                icon: const Icon(Icons.copy_rounded),
+                label: const Text('Kopyala'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final current = _controller.text;
+                  final currentSelection = _controller.selection;
+                  final insertionPoint = currentSelection.isValid
+                      ? currentSelection.end
+                      : current.length;
+                  final before = current.substring(0, insertionPoint);
+                  final after = current.substring(insertionPoint);
+                  final separator =
+                      before.isNotEmpty && !before.endsWith('\n') ? '\n\n' : '';
+                  final insertion = '$separator${generatedText!}';
+                  final updated = '$before$insertion$after';
+                  _controller.value = TextEditingValue(
+                    text: updated,
+                    selection: TextSelection.collapsed(
+                      offset: before.length + insertion.length,
+                    ),
+                  );
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text('Metne ekle'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    instructionController.dispose();
+  }
+
   Future<void> _openRevisionHistory() async {
     _debounce?.cancel();
     await _saveQueue;
@@ -390,6 +586,11 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
               tooltip: 'Bul ve değiştir',
               onPressed: _isSaving ? null : _findAndReplace,
               icon: const Icon(Icons.find_replace_rounded),
+            ),
+            IconButton(
+              tooltip: 'AI yazma asistanı',
+              onPressed: _isSaving ? null : _openAiAssistant,
+              icon: const Icon(Icons.auto_awesome_rounded),
             ),
             IconButton(
               tooltip: 'Sürüm geçmişi',
