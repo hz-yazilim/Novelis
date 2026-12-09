@@ -50,7 +50,7 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 
 ## Sonraki geliştirme aşamaları
 
-- Android Flutter host klasörünün oluşturulması ve paket kimliği/izinlerinin kontrolü
+- Android Flutter host klasörünün yerel Flutter SDK ile açılması; Gradle Wrapper dosyalarının tamamlanması ve paket kimliği/izinlerinin doğrulanması
 - Kalıcı silme için açık onay ve güvenli saklama süresi politikası
 - Kaynak belgelerinin PDF/DOCX içe aktarımı, metin çıkarımı ve kaynaklı alıntı yönetimi
 - Kurgu karakterleri, ilişkiler, mekânlar, evren bilgileri ve zaman çizelgesi
