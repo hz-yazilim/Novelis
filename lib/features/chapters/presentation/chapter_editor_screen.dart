@@ -151,6 +151,48 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     }
   }
 
+  void _wrapSelection(String prefix, String suffix) {
+    final value = _controller.value;
+    final selection = value.selection;
+    final start = selection.isValid ? selection.start : value.text.length;
+    final end = selection.isValid ? selection.end : value.text.length;
+    final selectedText = value.text.substring(start, end);
+    final updatedText = value.text.replaceRange(
+      start,
+      end,
+      '$prefix$selectedText$suffix',
+    );
+    final selectionStart = start + prefix.length;
+    _controller.value = TextEditingValue(
+      text: updatedText,
+      selection: TextSelection(
+        baseOffset: selectionStart,
+        extentOffset: selectionStart + selectedText.length,
+      ),
+      composing: TextRange.empty,
+    );
+  }
+
+  void _prefixCurrentLine(String prefix) {
+    final value = _controller.value;
+    final text = value.text;
+    final selection = value.selection;
+    final cursor = selection.isValid ? selection.start : text.length;
+    final lineStart = text.lastIndexOf('\n', cursor > 0 ? cursor - 1 : 0) + 1;
+    final updatedText = text.replaceRange(lineStart, lineStart, prefix);
+    final shiftedSelection = selection.isValid
+        ? TextSelection(
+            baseOffset: selection.baseOffset + prefix.length,
+            extentOffset: selection.extentOffset + prefix.length,
+          )
+        : TextSelection.collapsed(offset: cursor + prefix.length);
+    _controller.value = TextEditingValue(
+      text: updatedText,
+      selection: shiftedSelection,
+      composing: TextRange.empty,
+    );
+  }
+
   Future<void> _findAndReplace() async {
     final findController = TextEditingController();
     final replaceController = TextEditingController();
@@ -382,6 +424,45 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
               child: Text(
                 '$_wordCount kelime  ·  ${_controller.text.length} karakter',
                 style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              ),
+            ),
+            const Divider(height: 1),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Kalın',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _wrapSelection('**', '**'),
+                    icon: const Icon(Icons.format_bold_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'İtalik',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _wrapSelection('*', '*'),
+                    icon: const Icon(Icons.format_italic_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Başlık',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _prefixCurrentLine('## '),
+                    icon: const Icon(Icons.title_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Alıntı',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _prefixCurrentLine('> '),
+                    icon: const Icon(Icons.format_quote_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Madde işareti',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _prefixCurrentLine('- '),
+                    icon: const Icon(Icons.format_list_bulleted_rounded),
+                  ),
+                ],
               ),
             ),
             const Divider(height: 1),
