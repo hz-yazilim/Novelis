@@ -99,6 +99,40 @@ class CloudSyncService {
     );
   }
 
+  Future<bool> hasSyncConsent() async {
+    if (!SupabaseConfig.isConfigured) return false;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return false;
+    final db = await _database.database;
+    final rows = await db.query(
+      'sync_state',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['sync_consent_$userId'],
+      limit: 1,
+    );
+    return rows.isNotEmpty && rows.first['value'] == 'granted';
+  }
+
+  Future<void> grantSyncConsent() async {
+    if (!SupabaseConfig.isConfigured) {
+      throw StateError('Supabase ayarları yapılmamış.');
+    }
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) throw StateError('Önce giriş yapmalısın.');
+    final db = await _database.database;
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    await db.insert(
+      'sync_state',
+      {
+        'key': 'sync_consent_$userId',
+        'value': 'granted',
+        'updated_at': timestamp,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<void> _claimLocalDatabase(Database db, String userId) async {
     await db.transaction((txn) async {
       final rows = await txn.query(
