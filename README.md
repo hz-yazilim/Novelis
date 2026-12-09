@@ -29,6 +29,9 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - Tek bölümü TXT veya Markdown olarak dışa aktarma
 - Kitabın tamamını TXT, Markdown, DOCX, PDF veya EPUB olarak dışa aktarma
 - Editörde tüm eşleşmeleri bulma ve değiştirme
+- Kurgu projeleri için evren hafızası ve sıralanabilir olay zaman çizelgesi
+- AI için proje bağlamı derleyicisi; karakter, ilişki, evren notu, zaman çizelgesi ve kaynakça bilgisini sınırlandırılmış biçimde hazırlar
+- Supabase Edge Function üzerinden kimlik doğrulamalı AI istek altyapısı ve kullanıcı başına günlük kota
 - SQLite veritabanı sürüm 4 ve mevcut kurulumlar için güvenli şema yükseltmeleri
 - SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
