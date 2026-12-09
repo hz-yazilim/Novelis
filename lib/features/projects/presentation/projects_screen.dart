@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/backend/supabase_auth_service.dart';
 import '../../sync/data/cloud_sync_service.dart';
+import '../../subscriptions/presentation/subscription_screen.dart';
 
 import '../data/project_repository.dart';
 import '../domain/project.dart';
@@ -308,6 +309,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               if (mounted) _reload();
             },
             icon: const Icon(Icons.delete_outline_rounded),
+          ),
+          IconButton(
+            tooltip: 'Novelis Pro',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+            ),
+            icon: const Icon(Icons.workspace_premium_outlined),
           ),
           IconButton(
             tooltip: 'Bulut senkronizasyonu',
