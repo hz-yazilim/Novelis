@@ -118,16 +118,34 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           break;
         case 'docx':
           final document = await DocxReader.loadFromBytes(bytes);
-          body = document.elements
-              .whereType<DocxParagraph>()
-              .map(
-                (paragraph) => paragraph.children
-                    .whereType<DocxText>()
-                    .map((run) => run.content)
-                    .join(),
-              )
-              .where((paragraph) => paragraph.trim().isNotEmpty)
-              .join('\n\n');
+          final extractedParts = <String>[];
+          for (final element in document.elements) {
+            if (element is DocxParagraph) {
+              final paragraphText = element.children
+                  .whereType<DocxText>()
+                  .map((run) => run.content)
+                  .join();
+              if (paragraphText.trim().isNotEmpty) {
+                extractedParts.add(paragraphText);
+              }
+            } else if (element is DocxTable) {
+              for (final row in element.rows) {
+                final cells = row.cells.map((cell) {
+                  return cell.children
+                      .whereType<DocxParagraph>()
+                      .map(
+                        (paragraph) => paragraph.children
+                            .whereType<DocxText>()
+                            .map((run) => run.content)
+                            .join(),
+                      )
+                      .join(' ');
+                }).where((value) => value.trim().isNotEmpty).toList();
+                if (cells.isNotEmpty) extractedParts.add(cells.join(' | '));
+              }
+            }
+          }
+          body = extractedParts.join('\n\n');
           break;
         case 'epub':
           final book = await epubx.EpubReader.readBook(bytes);
