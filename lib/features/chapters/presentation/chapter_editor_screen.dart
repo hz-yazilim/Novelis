@@ -1,0 +1,188 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../data/chapter_repository.dart';
+import '../domain/chapter.dart';
+
+class ChapterEditorScreen extends StatefulWidget {
+  const ChapterEditorScreen({super.key, required this.chapter});
+
+  final Chapter chapter;
+
+  @override
+  State<ChapterEditorScreen> createState() => _ChapterEditorScreenState();
+}
+
+class _ChapterEditorScreenState extends State<ChapterEditorScreen> {
+  final _repository = ChapterRepository();
+  late final TextEditingController _controller;
+  Timer? _debounce;
+  Future<void> _saveQueue = Future<void>.value();
+  String _lastSavedText = '';
+  String? _saveError;
+  bool _isSaving = false;
+  bool _isLeaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastSavedText = widget.chapter.body;
+    _controller = TextEditingController(text: widget.chapter.body)
+      ..addListener(_onTextChanged);
+  }
+
+  int get _wordCount {
+    final text = _controller.text.trim();
+    return text.isEmpty ? 0 : text.split(RegExp(r'\\s+')).length;
+  }
+
+  void _onTextChanged() {
+    if (_isLeaving) return;
+    _debounce?.cancel();
+    setState(() {});
+    _debounce = Timer(const Duration(milliseconds: 850), () {
+      _enqueueSave(_controller.text, createRevision: false);
+    });
+  }
+
+  void _enqueueSave(String text, {required bool createRevision}) {
+    if (text == _lastSavedText && !createRevision) return;
+    _saveQueue = _saveQueue.then((_) async {
+      if (text == _lastSavedText) return;
+      if (mounted) {
+        setState(() {
+          _isSaving = true;
+          _saveError = null;
+        });
+      }
+      try {
+        await _repository.saveChapterBody(
+          widget.chapter.id,
+          text,
+          createRevision: createRevision,
+        );
+        _lastSavedText = text;
+      } catch (error) {
+        if (mounted) setState(() => _saveError = error.toString());
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
+      }
+    });
+  }
+
+  Future<void> _leaveEditor() async {
+    if (_isLeaving) return;
+    _isLeaving = true;
+    _debounce?.cancel();
+    final currentText = _controller.text;
+    if (currentText != _lastSavedText) {
+      _enqueueSave(currentText, createRevision: true);
+    }
+    await _saveQueue;
+    if (!mounted) return;
+    if (_saveError != null) {
+      _isLeaving = false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Son değişiklikler kaydedilemedi. Metnin bu ekranda duruyor; tekrar deneyebilirsin.'),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller
+      ..removeListener(_onTextChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop) _leaveEditor();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Geri',
+            onPressed: _leaveEditor,
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+          title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: Text(
+                  _isSaving
+                      ? 'Kaydediliyor…'
+                      : _saveError != null
+                          ? 'Kaydetme hatası'
+                          : 'Kaydedildi',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _saveError != null
+                        ? Colors.red.shade700
+                        : Colors.grey.shade700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Text(
+                '$_wordCount kelime  ·  ${_controller.text.length} karakter',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                expands: true,
+                minLines: null,
+                maxLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                keyboardType: TextInputType.multiline,
+                textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(
+                  fontSize: 17,
+                  height: 1.75,
+                  color: Color(0xFF25231F),
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'Yazmaya başla…',
+                  contentPadding: EdgeInsets.fromLTRB(24, 24, 24, 40),
+                  filled: false,
+                ),
+              ),
+            ),
+            if (_saveError != null)
+              MaterialBanner(
+                content: const Text('Kaydetme sırasında hata oluştu. Geri çıkmadan önce yeniden dene.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => _enqueueSave(_controller.text, createRevision: false),
+                    child: const Text('Tekrar dene'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
