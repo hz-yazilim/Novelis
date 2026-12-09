@@ -124,6 +124,21 @@ class StoryMemoryRepository {
     final db = await _database.database;
     await db.transaction((txn) async {
       await _ensureFictionProject(txn, projectId);
+      final existing = await txn.query(
+        'world_notes',
+        columns: ['id'],
+        where: 'id = ? AND project_id = ?',
+        whereArgs: [noteId, projectId],
+        limit: 1,
+      );
+      if (existing.isEmpty) return;
+      await txn.insert('sync_tombstones', {
+        'id': _uuid.v4(),
+        'entity_type': 'world_note',
+        'record_id': noteId,
+        'project_id': projectId,
+        'deleted_at': DateTime.now().millisecondsSinceEpoch,
+      });
       await txn.delete(
         'world_notes',
         where: 'id = ? AND project_id = ?',
