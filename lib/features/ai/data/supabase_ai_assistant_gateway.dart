@@ -3,11 +3,12 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/backend/supabase_config.dart';
 import '../domain/ai_writing_request.dart';
+import '../domain/ai_writing_result.dart';
 
 class SupabaseAiAssistantGateway {
   static const _uuid = Uuid();
 
-  Future<String> generate(AiWritingRequest request) async {
+  Future<AiWritingResult> generate(AiWritingRequest request) async {
     if (!SupabaseConfig.isConfigured) {
       throw StateError(
         'AI servisi henüz yapılandırılmadı. Supabase proje bilgileri gereklidir.',
@@ -43,6 +44,16 @@ class SupabaseAiAssistantGateway {
     if (text is! String || text.trim().isEmpty) {
       throw StateError('AI yanıtında metin bulunamadı.');
     }
-    return text.trim();
+    final usage = data['usage'];
+    final usedValue = usage is Map ? usage['used'] : null;
+    final limitValue = usage is Map ? usage['dailyLimit'] : null;
+    final planValue = usage is Map ? usage['plan'] : null;
+
+    return AiWritingResult(
+      text: text.trim(),
+      plan: planValue is String ? planValue : null,
+      used: usedValue is num ? usedValue.toInt() : null,
+      dailyLimit: limitValue is num ? limitValue.toInt() : null,
+    );
   }
 }
