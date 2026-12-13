@@ -8,8 +8,8 @@ class AiContextRepository {
   final AppDatabase _database;
 
   static const int defaultMaxContextCharacters = 14000;
-  static const int _chapterLimit = 4;
-  static const int _chapterExcerptLimit = 2400;
+  static const int _chapterLimit = 12;
+  static const int _chapterExcerptLimit = 900;
 
   Future<AiContext> buildForProject(
     String projectId, {
@@ -36,13 +36,17 @@ class AiContextRepository {
 
     final project = projectRows.first;
     final projectType = project['project_type'] as String? ?? 'fiction';
-    final chapters = await db.query(
+    // Load chapters in story order. The context keeps a compact continuity
+    // digest across the whole manuscript and longer excerpts from recent work.
+    final allChapters = await db.query(
       'chapters',
       where: 'project_id = ?',
       whereArgs: [projectId],
-      orderBy: 'updated_at DESC',
-      limit: _chapterLimit,
+      orderBy: 'sort_order ASC, created_at ASC',
     );
+    final chapters = allChapters.length <= _chapterLimit
+        ? allChapters
+        : allChapters.sublist(allChapters.length - _chapterLimit);
     final characters = projectType == 'fiction'
         ? await db.query(
             'characters',
@@ -102,27 +106,28 @@ class AiContextRepository {
     var remaining = maxCharacters;
     var truncated = false;
 
-    void addSection(String heading, Iterable<String> entries) {
+    int addSection(String heading, Iterable<String> entries) {
       if (remaining <= 0) {
         truncated = true;
-        return;
+        return 0;
       }
-      final sectionEntries = entries.where((entry) => entry.trim().isNotEmpty);
+      final sectionEntries = entries
+          .where((entry) => entry.trim().isNotEmpty)
+          .toList(growable: false);
       final section = StringBuffer()
         ..writeln(heading)
         ..writeln();
-      var hasEntry = false;
       for (final entry in sectionEntries) {
-        hasEntry = true;
         section.writeln(entry);
         section.writeln();
       }
-      if (!hasEntry) return;
+      if (sectionEntries.isEmpty) return 0;
 
       final value = section.toString();
       if (value.length <= remaining) {
         buffer.write(value);
         remaining -= value.length;
+        return sectionEntries.length;
       } else {
         const marker = '\n[Bağlam sınırına ulaşıldı; sonraki bilgiler eklenmedi.]';
         final available = remaining > marker.length
@@ -135,6 +140,15 @@ class AiContextRepository {
 
         remaining = 0;
         truncated = true;
+        var includedEntries = 0;
+        var consumed = heading.length + 2;
+        for (final entry in sectionEntries) {
+          final entryLength = entry.length + 2;
+          if (consumed + entryLength > available) break;
+          consumed += entryLength;
+          includedEntries++;
+        }
+        return includedEntries;
       }
     }
 
@@ -147,16 +161,14 @@ class AiContextRepository {
       'Kural: Yazarın mevcut metni açık onay olmadan değiştirilmemelidir.',
     ]);
 
-    final chapterEntries = chapters.reversed.map((row) {
+    final continuityEntries = <String>[];
+    for (final row in allChapters) {
       final title = row['title'] as String? ?? 'Başlıksız bölüm';
-      final body = row['body'] as String? ?? '';
-      final excerpt = body.length > _chapterExcerptLimit
-          ? '${body.substring(0, _chapterExcerptLimit)}…'
-          : body;
-      return 'Bölüm: $title\n$excerpt';
-    });
-    addSection('SON DÜZENLENEN BÖLÜMLER', chapterEntries);
-
+      final body = (row['body'] as String? ?? '').trim();
+      if (body.isEmpty) continue;
+      final summary = _extractiveSummary(body, maxCharacters: 220);
+      continuityEntries.add('Bölüm: $title\nÖzet: $summary');
+    }
     if (projectType == 'fiction') {
       addSection(
         'KARAKTERLER',
@@ -223,13 +235,62 @@ class AiContextRepository {
       );
     }
 
+    var includedChapterCount = 0;
+    if (continuityEntries.isNotEmpty) {
+      // Canon and manual notes are included first; recent summaries follow.
+      includedChapterCount = addSection(
+        'KİTAP HAFIZASI · SON 24 DOLU BÖLÜMÜN KISA ÖZETLERİ',
+        continuityEntries.reversed.take(24),
+      );
+    }
+
+    final chapterEntries = chapters.reversed.map((row) {
+      final title = row['title'] as String? ?? 'Başlıksız bölüm';
+      final body = row['body'] as String? ?? '';
+      final excerpt = body.length > _chapterExcerptLimit
+          ? '${body.substring(0, _chapterExcerptLimit)}…'
+          : body;
+      return 'Bölüm: $title\nSon metin kesiti: $excerpt';
+    });
+    addSection('SON BÖLÜMLER · AYRINTILI KESİTLER', chapterEntries);
+
     return AiContext(
       projectId: projectId,
       projectTitle: projectTitle,
       projectType: projectType,
       contextText: buffer.toString().trim(),
-      includedChapterCount: chapters.length,
+      includedChapterCount: includedChapterCount,
       truncated: truncated,
     );
+  }
+
+  String _extractiveSummary(String body, {required int maxCharacters}) {
+    final normalized = body.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (normalized.length <= maxCharacters) return normalized;
+
+    // Extract complete sentence fragments spread across the chapter rather
+    // than preserving only its opening, which often contains no plot outcome.
+    final sentences = normalized
+        .split(RegExp(r'(?<=[.!?…])\s+'))
+        .where((sentence) => sentence.trim().length > 24)
+        .toList(growable: false);
+    if (sentences.isEmpty) {
+      return '${normalized.substring(0, maxCharacters).trimRight()}…';
+    }
+    final first = sentences.first;
+    final middle = sentences[sentences.length ~/ 2];
+    final last = sentences.last;
+    final candidates = <String>[first];
+    if (middle != first && middle != last) candidates.add(middle);
+    if (last != first) candidates.add(last);
+    var result = '';
+    for (final sentence in candidates) {
+      final next = result.isEmpty ? sentence : '$result … $sentence';
+      if (next.length > maxCharacters) break;
+      result = next;
+    }
+    return result.isEmpty
+        ? '${normalized.substring(0, maxCharacters).trimRight()}…'
+        : result;
   }
 }

@@ -306,7 +306,9 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     replaceController.dispose();
   }
 
-  Future<void> _openAiAssistant() async {
+  Future<void> _openAiAssistant({
+    AiWritingAction initialAction = AiWritingAction.continueWriting,
+  }) async {
     _debounce?.cancel();
     await _saveQueue;
     if (!mounted) return;
@@ -328,11 +330,12 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
         ? selection.textInside(_controller.text)
         : '';
     final instructionController = TextEditingController();
-    var selectedAction = AiWritingAction.continueWriting;
+    var selectedAction = initialAction;
     var isGenerating = false;
     String? generatedText;
     String? errorText;
     String? usageText;
+    String? memoryStatus;
 
     await showDialog<void>(
       context: context,
@@ -421,6 +424,13 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
+                  if (memoryStatus != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      memoryStatus!,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                   if (isGenerating) ...[
                     const SizedBox(height: 18),
                     const Center(child: CircularProgressIndicator()),
@@ -437,8 +447,10 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                   if (generatedText != null) ...[
                     const SizedBox(height: 16),
                     const Divider(),
-                    const Text(
-                      'AI önerisi — metnine eklemeden önce incele',
+                    Text(
+                      selectedAction == AiWritingAction.consistencyCheck
+                          ? 'Tutarlılık raporu — kontrol edip karar ver'
+                          : 'AI önerisi — metnine eklemeden önce incele',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
@@ -473,6 +485,13 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                         try {
                           final memory = await AiContextRepository()
                               .buildForProject(widget.chapter.projectId);
+                          if (dialogContext.mounted) {
+                            setDialogState(() {
+                              memoryStatus = memory.includedChapterCount == 0
+                                  ? 'Kitap hafızasında henüz yazılmış bölüm yok; karakter ve dünya notları yine de kullanılacak.'
+                                  : 'Kitap hafızası bu isteğe ${memory.includedChapterCount} bölümün özetini ve son metin kesitlerini ekledi${memory.truncated ? ' (bağlam uzun olduğu için bazı eski bilgiler kapsam dışında kalmış olabilir)' : ''}.';
+                            });
+                          }
                           final result = await SupabaseAiAssistantGateway().generate(
                             AiWritingRequest(
                               projectId: widget.chapter.projectId,
@@ -502,7 +521,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                 icon: const Icon(Icons.auto_awesome_rounded),
                 label: const Text('Öneri oluştur'),
               ),
-            if (generatedText != null) ...[
+            if (generatedText != null && selectedAction != AiWritingAction.consistencyCheck) ...[
               TextButton.icon(
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: generatedText!));
@@ -684,6 +703,15 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
               tooltip: 'AI yazma asistanı',
               onPressed: _isSaving ? null : _openAiAssistant,
               icon: const Icon(Icons.auto_awesome_rounded),
+            ),
+            IconButton(
+              tooltip: 'Roman tutarlılığını kontrol et',
+              onPressed: _isSaving
+                  ? null
+                  : () => _openAiAssistant(
+                        initialAction: AiWritingAction.consistencyCheck,
+                      ),
+              icon: const Icon(Icons.fact_check_outlined),
             ),
             IconButton(
               tooltip: 'Sürüm geçmişi',
