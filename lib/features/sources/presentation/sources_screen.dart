@@ -42,7 +42,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
         SourceType.other => 'Diğer',
       };
 
-  Future<String?> _pickAndStorePdf({String? existingPath}) async {
+  Future<String?> _pickAndStorePdf() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf'],
@@ -56,41 +56,67 @@ class _SourcesScreenState extends State<SourcesScreen> {
     }
     final bytes = picked.bytes ??
         (picked.path == null ? null : await File(picked.path!).readAsBytes());
-    if (bytes == null || bytes.length < 5 || String.fromCharCodes(bytes.sublist(0, 5)) != '%PDF-') {
+    if (bytes == null ||
+        bytes.length < 5 ||
+        String.fromCharCodes(bytes.sublist(0, 5)) != '%PDF-') {
       throw FormatException('Seçilen dosya geçerli bir PDF değil.');
     }
     final directory = await getApplicationDocumentsDirectory();
     final attachments = Directory(p.join(directory.path, 'source_pdfs'));
     await attachments.create(recursive: true);
-    final safeName = p.basename(picked.name).replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final destination = File(p.join(attachments.path, '${DateTime.now().microsecondsSinceEpoch}_$safeName'));
+    final safeName = p
+        .basename(picked.name)
+        .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final destination = File(
+      p.join(
+        attachments.path,
+        '${DateTime.now().microsecondsSinceEpoch}_$safeName',
+      ),
+    );
     await destination.writeAsBytes(bytes, flush: true);
-    if (existingPath != null && existingPath.isNotEmpty && existingPath != destination.path) {
-      final oldFile = File(existingPath);
-      if (await oldFile.exists()) await oldFile.delete();
-    }
     return destination.path;
   }
 
   Future<void> _importPdf() async {
     if (_isImportingPdf) return;
     setState(() => _isImportingPdf = true);
+    String? selectedPath;
     try {
       final path = await _pickAndStorePdf();
-      if (path == null || !mounted) return;
+      selectedPath = path;
+      if (path == null || !mounted) {
+        if (path != null) {
+          final abandoned = File(path);
+          if (await abandoned.exists()) await abandoned.delete();
+        }
+        return;
+      }
       final file = File(path);
-      final title = p.basename(path).replaceFirst(RegExp(r'^\d+_'), '').replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '').replaceAll('_', ' ');
+      final title = p
+          .basename(path)
+          .replaceFirst(RegExp(r'^\d+_'), '')
+          .replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '')
+          .replaceAll('_', ' ');
       await _repository.saveSource(
         projectId: widget.projectId,
         type: SourceType.book,
         title: title.isEmpty ? 'PDF kaynak' : title,
-        author: '', publisher: '', publicationYear: null, url: '',
-        accessedAt: '', notes: '', attachmentPath: file.path,
+        author: '',
+        publisher: '',
+        publicationYear: null,
+        url: '',
+        accessedAt: '',
+        notes: '',
+        attachmentPath: file.path,
       );
       if (!mounted) return;
       setState(_reload);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PDF kaynakçaya eklendi.')));
     } catch (error) {
+      if (selectedPath != null) {
+        final abandoned = File(selectedPath);
+        if (await abandoned.exists()) await abandoned.delete();
+      }
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF eklenemedi: $error')));
     } finally {
       if (mounted) setState(() => _isImportingPdf = false);
@@ -108,7 +134,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
   }
 
   Future<void> _showSourceDialog({SourceReference? source}) async {
-    String attachmentPath = source?.attachmentPath ?? '';
+    final originalAttachmentPath = source?.attachmentPath ?? '';
+    String attachmentPath = originalAttachmentPath;
     final title = TextEditingController(text: source?.title ?? '');
     final author = TextEditingController(text: source?.author ?? '');
     final publisher = TextEditingController(text: source?.publisher ?? '');
@@ -149,11 +176,18 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   OutlinedButton.icon(
                     onPressed: () async {
                       try {
-                        final path = await _pickAndStorePdf(existingPath: attachmentPath);
+                        final path = await _pickAndStorePdf();
                         if (path != null) setDialogState(() {
                           attachmentPath = path;
                           if (title.text.trim().isEmpty) {
-                            title.text = p.basename(path).replaceFirst(RegExp(r'^\d+_'), '').replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '').replaceAll('_', ' ');
+                            title.text = p
+                                .basename(path)
+                                .replaceFirst(RegExp(r'^\d+_'), '')
+                                .replaceFirst(
+                                  RegExp(r'\.pdf$', caseSensitive: false),
+                                  '',
+                                )
+                                .replaceAll('_', ' ');
                           }
                           type = SourceType.book;
                         });
@@ -161,8 +195,16 @@ class _SourcesScreenState extends State<SourcesScreen> {
                         if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('PDF seçilemedi: $error')));
                       }
                     },
-                    icon: Icon(attachmentPath.isEmpty ? Icons.picture_as_pdf_outlined : Icons.check_circle_outline),
-                    label: Text(attachmentPath.isEmpty ? 'PDF dosyası seç' : 'PDF eklendi · Değiştir'),
+                    icon: Icon(
+                      attachmentPath.isEmpty
+                          ? Icons.picture_as_pdf_outlined
+                          : Icons.check_circle_outline,
+                    ),
+                    label: Text(
+                      attachmentPath.isEmpty
+                          ? 'PDF dosyası seç'
+                          : 'PDF eklendi · Değiştir',
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
@@ -243,7 +285,9 @@ class _SourcesScreenState extends State<SourcesScreen> {
       ),
     );
 
-    if (saved != true && source == null && attachmentPath.isNotEmpty) {
+    if (saved != true &&
+        attachmentPath.isNotEmpty &&
+        attachmentPath != originalAttachmentPath) {
       final abandoned = File(attachmentPath);
       if (await abandoned.exists()) await abandoned.delete();
     }
@@ -264,9 +308,24 @@ class _SourcesScreenState extends State<SourcesScreen> {
           notes: notes.text,
           attachmentPath: attachmentPath,
         );
+        if (originalAttachmentPath.isNotEmpty &&
+            originalAttachmentPath != attachmentPath) {
+          final oldFile = File(originalAttachmentPath);
+          try {
+            if (await oldFile.exists()) await oldFile.delete();
+          } on FileSystemException {
+            // The database now points at the new PDF; a leftover old file is
+            // safer than reporting a failed save or removing the new one.
+          }
+        }
         if (!mounted) return;
         setState(_reload);
       } catch (error) {
+        if (attachmentPath.isNotEmpty &&
+            attachmentPath != originalAttachmentPath) {
+          final abandoned = File(attachmentPath);
+          if (await abandoned.exists()) await abandoned.delete();
+        }
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Kaynak kaydedilemedi: $error')),

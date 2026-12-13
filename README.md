@@ -36,7 +36,8 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - Supabase Edge Function üzerinden kimlik doğrulamalı AI istek altyapısı ve kullanıcı başına günlük kota
 - İsteğe bağlı Supabase bulut senkronizasyonu: hesap bazlı RLS, zaman damgasına göre birleştirme ve silme tombstone kayıtları
 - Google Play aylık/yıllık Pro aboneliği, sunucu tarafı satın alma doğrulaması ve ücretsiz/Pro AI günlük kotaları
-- SQLite veritabanı sürüm 5 ve mevcut kurulumlar için güvenli şema yükseltmeleri
+- SQLite veritabanı sürüm 6 ve mevcut kurulumlar için güvenli şema yükseltmeleri
+- Bölüm başına kalıcı kelime hedefi ve yazma aralıklarına göre gruplanmış geri al/yinele
 - SQLite foreign key ve eşzamanlı bağlantı açılışına karşı koruma
 
 ## Temel ürün ilkeleri

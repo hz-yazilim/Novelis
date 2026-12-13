@@ -30,6 +30,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
   final _repository = ChapterRepository();
   late final TextEditingController _controller;
   Timer? _debounce;
+  Timer? _historyTimer;
   Future<void> _saveQueue = Future<void>.value();
   String _lastSavedText = '';
   String _sessionStartText = '';
@@ -50,6 +51,16 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     _undoHistory.addLast(widget.chapter.body);
     _controller = TextEditingController(text: widget.chapter.body)
       ..addListener(_onTextChanged);
+    _loadWordGoal();
+  }
+
+  Future<void> _loadWordGoal() async {
+    try {
+      final goal = await _repository.getWordGoal(widget.chapter.id);
+      if (mounted) setState(() => _wordGoal = goal);
+    } catch (_) {
+      // Editing should remain available if optional local metadata is missing.
+    }
   }
 
   @override
@@ -70,10 +81,12 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
   void _onTextChanged() {
     if (_isLeaving) return;
     final changedText = _controller.text;
-    if (!_applyingHistory && (_undoHistory.isEmpty || _undoHistory.last != changedText)) {
-      _undoHistory.addLast(changedText);
-      if (_undoHistory.length > 80) _undoHistory.removeFirst();
+    if (!_applyingHistory) {
       _redoHistory.clear();
+      _historyTimer?.cancel();
+      _historyTimer = Timer(const Duration(milliseconds: 650), () {
+        if (_recordHistorySnapshot() && mounted) setState(() {});
+      });
     }
     _debounce?.cancel();
     setState(() {});
@@ -82,12 +95,26 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     });
   }
 
+  bool _recordHistorySnapshot() {
+    final text = _controller.text;
+    if (_undoHistory.isNotEmpty && _undoHistory.last == text) return false;
+    _undoHistory.addLast(text);
+    if (_undoHistory.length > 80) _undoHistory.removeFirst();
+    _redoHistory.clear();
+    return true;
+  }
+
   void _undo() {
+    _historyTimer?.cancel();
+    _recordHistorySnapshot();
     if (_undoHistory.length < 2) return;
     _redoHistory.add(_undoHistory.removeLast());
     final text = _undoHistory.last;
     _applyingHistory = true;
-    _controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
     _applyingHistory = false;
   }
 
@@ -96,7 +123,10 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     final text = _redoHistory.removeLast();
     _undoHistory.addLast(text);
     _applyingHistory = true;
-    _controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
     _applyingHistory = false;
   }
 
@@ -106,15 +136,41 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Bölüm kelime hedefi'),
-        content: TextField(controller: input, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kelime sayısı', suffixText: 'kelime')),
+        content: TextField(
+          controller: input,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Kelime sayısı',
+            suffixText: 'kelime',
+          ),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () { final value = int.tryParse(input.text.trim()); if (value != null && value > 0 && value <= 100000) Navigator.pop(dialogContext, value); }, child: const Text('Hedefi ayarla')),
+          FilledButton(
+            onPressed: () {
+              final value = int.tryParse(input.text.trim());
+              if (value != null && value > 0 && value <= 100000) {
+                Navigator.pop(dialogContext, value);
+              }
+            },
+            child: const Text('Hedefi ayarla'),
+          ),
         ],
       ),
     );
     input.dispose();
-    if (goal != null && mounted) setState(() => _wordGoal = goal);
+    if (goal != null && mounted) {
+      try {
+        await _repository.saveWordGoal(widget.chapter.id, goal);
+        if (!mounted) return;
+        setState(() => _wordGoal = goal);
+      } catch (error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Kelime hedefi kaydedilemedi: $error')),
+        );
+      }
+    }
   }
 
   void _enqueueSave(String text, {required bool createRevision}) {
@@ -659,6 +715,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _debounce?.cancel();
+    _historyTimer?.cancel();
     _controller
       ..removeListener(_onTextChanged)
       ..dispose();
@@ -745,10 +802,27 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
               child: Row(
                 children: [
-                  Expanded(child: Text('$_wordCount / $_wordGoal kelime  ·  ${_controller.text.length} karakter', style: TextStyle(color: Colors.grey.shade600, fontSize: 12))),
-                  TextButton.icon(onPressed: _setWordGoal, icon: const Icon(Icons.flag_outlined, size: 17), label: const Text('Hedef')),
-                  IconButton(tooltip: 'Geri al', onPressed: _undoHistory.length < 2 ? null : _undo, icon: const Icon(Icons.undo_rounded)),
-                  IconButton(tooltip: 'Yinele', onPressed: _redoHistory.isEmpty ? null : _redo, icon: const Icon(Icons.redo_rounded)),
+                  Expanded(
+                    child: Text(
+                      '$_wordCount / $_wordGoal kelime  ·  ${_controller.text.length} karakter',
+                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _setWordGoal,
+                    icon: const Icon(Icons.flag_outlined, size: 17),
+                    label: const Text('Hedef'),
+                  ),
+                  IconButton(
+                    tooltip: 'Geri al',
+                    onPressed: _undoHistory.length < 2 ? null : _undo,
+                    icon: const Icon(Icons.undo_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Yinele',
+                    onPressed: _redoHistory.isEmpty ? null : _redo,
+                    icon: const Icon(Icons.redo_rounded),
+                  ),
                 ],
               ),
             ),

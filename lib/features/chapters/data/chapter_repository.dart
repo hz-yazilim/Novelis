@@ -11,6 +11,40 @@ class ChapterRepository {
   final AppDatabase _database;
   static const _uuid = Uuid();
 
+  Future<int> getWordGoal(String chapterId) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'sync_state',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['chapter_word_goal_$chapterId'],
+      limit: 1,
+    );
+    return rows.isEmpty
+        ? 1000
+        : int.tryParse(rows.first['value'] as String) ?? 1000;
+  }
+
+  Future<void> saveWordGoal(String chapterId, int wordGoal) async {
+    if (wordGoal <= 0 || wordGoal > 100000) {
+      throw ArgumentError.value(
+        wordGoal,
+        'wordGoal',
+        'Kelime hedefi 1–100000 arasında olmalı.',
+      );
+    }
+    final db = await _database.database;
+    await db.insert(
+      'sync_state',
+      {
+        'key': 'chapter_word_goal_$chapterId',
+        'value': wordGoal.toString(),
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<List<Chapter>> getChapters(String projectId) async {
     final db = await _database.database;
     final rows = await db.query(
@@ -188,6 +222,11 @@ class ChapterRepository {
         'deleted_at': timestamp,
       });
       await txn.delete('chapters', where: 'id = ?', whereArgs: [chapterId]);
+      await txn.delete(
+        'sync_state',
+        where: 'key = ?',
+        whereArgs: ['chapter_word_goal_$chapterId'],
+      );
       await txn.update(
         'projects',
         {'updated_at': timestamp},

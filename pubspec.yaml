@@ -23,6 +23,7 @@ dependencies:
   archive: ^3.6.1
   epubx: ^4.0.0
   html: ^0.15.7
+  xml: ^6.5.0
   supabase_flutter: ^2.15.4
   in_app_purchase: ^3.2.3
 

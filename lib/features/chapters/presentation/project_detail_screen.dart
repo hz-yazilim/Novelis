@@ -2,13 +2,15 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
-import 'package:docx_creator/docx_creator.dart';
 import 'package:archive/archive.dart';
+import 'package:docx_creator/docx_creator.dart';
 import 'package:epubx/epubx.dart' as epubx;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' show parse;
+import 'package:pdfrx/pdfrx.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:xml/xml.dart';
 
 import '../../characters/presentation/characters_screen.dart';
 import '../../projects/domain/project.dart';
@@ -70,6 +72,51 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     return parts.join('\n\n');
   }
 
+  String _extractDocxText(List<int> bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final documentFile = archive.findFile('word/document.xml');
+    if (documentFile == null) {
+      throw const FormatException('DOCX belgesinde ana metin bulunamadı.');
+    }
+    final xml = XmlDocument.parse(
+      utf8.decode(documentFile.content as List<int>, allowMalformed: false),
+    );
+    final paragraphs = <String>[];
+
+    void collectParagraphText(XmlNode node, StringBuffer output) {
+      for (final child in node.children) {
+        if (child is XmlElement &&
+            child.name.local == 't' &&
+            child.name.prefix == 'w') {
+          output.write(child.innerText);
+        } else if (child is XmlElement &&
+            (child.name.local == 'tab' || child.name.local == 'br') &&
+            child.name.prefix == 'w') {
+          output.write(child.name.local == 'tab' ? '\t' : '\n');
+        } else {
+          collectParagraphText(child, output);
+        }
+      }
+    }
+
+    void visit(XmlElement element) {
+      if (element.name.local == 'p' && element.name.prefix == 'w') {
+        final paragraph = StringBuffer();
+        collectParagraphText(element, paragraph);
+        if (paragraph.toString().trim().isNotEmpty) {
+          paragraphs.add(paragraph.toString());
+        }
+        return;
+      }
+      for (final child in element.childElements) {
+        visit(child);
+      }
+    }
+
+    visit(xml.rootElement);
+    return paragraphs.join('\n\n');
+  }
+
   String _escapeHtml(String value) => value
       .replaceAll('&', '&amp;')
       .replaceAll('<', '&lt;')
@@ -93,7 +140,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['txt', 'md', 'epub'],
+        allowedExtensions: const ['txt', 'md', 'epub', 'docx', 'pdf'],
         withData: true,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
@@ -122,9 +169,30 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         case 'md':
           body = utf8.decode(bytes, allowMalformed: false);
           break;
+        case 'docx':
+          body = _extractDocxText(bytes);
+          break;
+        case 'pdf':
+          final document = await PdfDocument.openData(Uint8List.fromList(bytes));
+          try {
+            final pages = <String>[];
+            for (final page in document.pages) {
+              final pageText = (await page.loadText()).fullText.trim();
+              if (pageText.isNotEmpty) pages.add(pageText);
+            }
+            body = pages.join('\n\n');
+          } finally {
+            await document.dispose();
+          }
+          if (body.trim().isEmpty) {
+            throw const FormatException(
+              'PDF içinde seçilebilir metin bulunamadı. Bu taranmış dosya için OCR henüz desteklenmiyor.',
+            );
+          }
+          break;
         default:
           throw const FormatException(
-            'Bu dosya biçimi desteklenmiyor. Yalnızca TXT, MD ve EPUB dosyaları içe aktarılabilir.',
+            'Bu dosya biçimi desteklenmiyor. TXT, MD, EPUB, DOCX ve PDF içe aktarılabilir.',
           );
       }
 
@@ -137,7 +205,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       }
 
       final rawName = file.name.replaceFirst(
-        RegExp(r'\.(txt|md|epub)$', caseSensitive: false),
+        RegExp(r'\.(txt|md|epub|docx|pdf)$', caseSensitive: false),
         '',
       );
       final titleController = TextEditingController(
@@ -163,7 +231,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Mevcut bölümlerin silinmez; belge yeni bir bölüm olarak eklenir.',
+                'Mevcut bölümlerin silinmez; belge yeni bir bölüm olarak eklenir. PDF ve Word belgelerinden metin çıkarılır; taranmış PDF için OCR gerekir.',
               ),
             ],
           ),
@@ -627,7 +695,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.file_open_outlined),
-                  title: Text('TXT / MD / EPUB içe aktar'),
+                  title: Text('TXT / MD / EPUB / DOCX / PDF içe aktar'),
                 ),
               ),
               const PopupMenuDivider(),
