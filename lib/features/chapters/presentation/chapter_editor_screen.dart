@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:collection';
 import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +36,10 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
   String? _saveError;
   bool _isSaving = false;
   bool _isLeaving = false;
+  int _wordGoal = 1000;
+  final _undoHistory = ListQueue<String>();
+  final _redoHistory = <String>[];
+  bool _applyingHistory = false;
 
   @override
   void initState() {
@@ -42,6 +47,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     WidgetsBinding.instance.addObserver(this);
     _lastSavedText = widget.chapter.body;
     _sessionStartText = widget.chapter.body;
+    _undoHistory.addLast(widget.chapter.body);
     _controller = TextEditingController(text: widget.chapter.body)
       ..addListener(_onTextChanged);
   }
@@ -63,11 +69,52 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
 
   void _onTextChanged() {
     if (_isLeaving) return;
+    final changedText = _controller.text;
+    if (!_applyingHistory && (_undoHistory.isEmpty || _undoHistory.last != changedText)) {
+      _undoHistory.addLast(changedText);
+      if (_undoHistory.length > 80) _undoHistory.removeFirst();
+      _redoHistory.clear();
+    }
     _debounce?.cancel();
     setState(() {});
     _debounce = Timer(const Duration(milliseconds: 850), () {
       _enqueueSave(_controller.text, createRevision: false);
     });
+  }
+
+  void _undo() {
+    if (_undoHistory.length < 2) return;
+    _redoHistory.add(_undoHistory.removeLast());
+    final text = _undoHistory.last;
+    _applyingHistory = true;
+    _controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _applyingHistory = false;
+  }
+
+  void _redo() {
+    if (_redoHistory.isEmpty) return;
+    final text = _redoHistory.removeLast();
+    _undoHistory.addLast(text);
+    _applyingHistory = true;
+    _controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _applyingHistory = false;
+  }
+
+  Future<void> _setWordGoal() async {
+    final input = TextEditingController(text: _wordGoal.toString());
+    final goal = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Bölüm kelime hedefi'),
+        content: TextField(controller: input, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kelime sayısı', suffixText: 'kelime')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () { final value = int.tryParse(input.text.trim()); if (value != null && value > 0 && value <= 100000) Navigator.pop(dialogContext, value); }, child: const Text('Hedefi ayarla')),
+        ],
+      ),
+    );
+    input.dispose();
+    if (goal != null && mounted) setState(() => _wordGoal = goal);
   }
 
   void _enqueueSave(String text, {required bool createRevision}) {
@@ -668,9 +715,13 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Text(
-                '$_wordCount kelime  ·  ${_controller.text.length} karakter',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              child: Row(
+                children: [
+                  Expanded(child: Text('$_wordCount / $_wordGoal kelime  ·  ${_controller.text.length} karakter', style: TextStyle(color: Colors.grey.shade600, fontSize: 12))),
+                  TextButton.icon(onPressed: _setWordGoal, icon: const Icon(Icons.flag_outlined, size: 17), label: const Text('Hedef')),
+                  IconButton(tooltip: 'Geri al', onPressed: _undoHistory.length < 2 ? null : _undo, icon: const Icon(Icons.undo_rounded)),
+                  IconButton(tooltip: 'Yinele', onPressed: _redoHistory.isEmpty ? null : _redo, icon: const Icon(Icons.redo_rounded)),
+                ],
               ),
             ),
             const Divider(height: 1),
@@ -709,6 +760,8 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                     onPressed: () => _prefixCurrentLine('- '),
                     icon: const Icon(Icons.format_list_bulleted_rounded),
                   ),
+                  IconButton(tooltip: 'Numaralı liste', visualDensity: VisualDensity.compact, onPressed: () => _prefixCurrentLine('1. '), icon: const Icon(Icons.format_list_numbered_rounded)),
+                  IconButton(tooltip: 'Ayraç ekle', visualDensity: VisualDensity.compact, onPressed: () => _prefixCurrentLine('---\n'), icon: const Icon(Icons.horizontal_rule_rounded)),
                 ],
               ),
             ),

@@ -12,6 +12,7 @@ class SourceReference {
     required this.url,
     required this.accessedAt,
     required this.notes,
+    this.attachmentPath = '',
     required this.createdAt,
     required this.updatedAt,
   });
@@ -26,6 +27,7 @@ class SourceReference {
   final String url;
   final String accessedAt;
   final String notes;
+  final String attachmentPath;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -56,6 +58,7 @@ class SourceReference {
         url: map['url'] as String? ?? '',
         accessedAt: map['accessed_at'] as String? ?? '',
         notes: map['notes'] as String? ?? '',
+        attachmentPath: map['attachment_path'] as String? ?? '',
         createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at']! as int),
         updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at']! as int),
       );

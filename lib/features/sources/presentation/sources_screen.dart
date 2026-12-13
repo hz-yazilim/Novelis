@@ -1,5 +1,11 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import '../data/source_repository.dart';
 import '../domain/source_reference.dart';
@@ -16,6 +22,7 @@ class SourcesScreen extends StatefulWidget {
 class _SourcesScreenState extends State<SourcesScreen> {
   final _repository = SourceRepository();
   late Future<List<SourceReference>> _sourcesFuture;
+  bool _isImportingPdf = false;
 
   @override
   void initState() {
@@ -35,7 +42,73 @@ class _SourcesScreenState extends State<SourcesScreen> {
         SourceType.other => 'Diğer',
       };
 
+  Future<String?> _pickAndStorePdf({String? existingPath}) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf'],
+      withData: true,
+      allowMultiple: false,
+    );
+    if (result == null || result.files.isEmpty) return null;
+    final picked = result.files.single;
+    if (picked.size > 50 * 1024 * 1024) {
+      throw StateError('PDF dosyası 50 MB sınırını aşıyor.');
+    }
+    final bytes = picked.bytes ??
+        (picked.path == null ? null : await File(picked.path!).readAsBytes());
+    if (bytes == null || bytes.length < 5 || String.fromCharCodes(bytes.sublist(0, 5)) != '%PDF-') {
+      throw FormatException('Seçilen dosya geçerli bir PDF değil.');
+    }
+    final directory = await getApplicationDocumentsDirectory();
+    final attachments = Directory(p.join(directory.path, 'source_pdfs'));
+    await attachments.create(recursive: true);
+    final safeName = p.basename(picked.name).replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final destination = File(p.join(attachments.path, '${DateTime.now().microsecondsSinceEpoch}_$safeName'));
+    await destination.writeAsBytes(bytes, flush: true);
+    if (existingPath != null && existingPath.isNotEmpty && existingPath != destination.path) {
+      final oldFile = File(existingPath);
+      if (await oldFile.exists()) await oldFile.delete();
+    }
+    return destination.path;
+  }
+
+  Future<void> _importPdf() async {
+    if (_isImportingPdf) return;
+    setState(() => _isImportingPdf = true);
+    try {
+      final path = await _pickAndStorePdf();
+      if (path == null || !mounted) return;
+      final file = File(path);
+      final title = p.basename(path).replaceFirst(RegExp(r'^\d+_'), '').replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '').replaceAll('_', ' ');
+      await _repository.saveSource(
+        projectId: widget.projectId,
+        type: SourceType.book,
+        title: title.isEmpty ? 'PDF kaynak' : title,
+        author: '', publisher: '', publicationYear: null, url: '',
+        accessedAt: '', notes: '', attachmentPath: file.path,
+      );
+      if (!mounted) return;
+      setState(_reload);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PDF kaynakçaya eklendi.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF eklenemedi: $error')));
+    } finally {
+      if (mounted) setState(() => _isImportingPdf = false);
+    }
+  }
+
+  Future<void> _openPdf(SourceReference source) async {
+    final file = File(source.attachmentPath);
+    if (!await file.exists()) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PDF dosyası bu cihazda bulunamadı. Yeniden seçebilirsin.')));
+      return;
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PdfReaderScreen(title: source.title, path: file.path)));
+  }
+
   Future<void> _showSourceDialog({SourceReference? source}) async {
+    String attachmentPath = source?.attachmentPath ?? '';
     final title = TextEditingController(text: source?.title ?? '');
     final author = TextEditingController(text: source?.author ?? '');
     final publisher = TextEditingController(text: source?.publisher ?? '');
@@ -71,6 +144,25 @@ class _SourcesScreenState extends State<SourcesScreen> {
                     onChanged: (value) {
                       if (value != null) setDialogState(() => type = value);
                     },
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      try {
+                        final path = await _pickAndStorePdf(existingPath: attachmentPath);
+                        if (path != null) setDialogState(() {
+                          attachmentPath = path;
+                          if (title.text.trim().isEmpty) {
+                            title.text = p.basename(path).replaceFirst(RegExp(r'^\d+_'), '').replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '').replaceAll('_', ' ');
+                          }
+                          type = SourceType.book;
+                        });
+                      } catch (error) {
+                        if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('PDF seçilemedi: $error')));
+                      }
+                    },
+                    icon: Icon(attachmentPath.isEmpty ? Icons.picture_as_pdf_outlined : Icons.check_circle_outline),
+                    label: Text(attachmentPath.isEmpty ? 'PDF dosyası seç' : 'PDF eklendi · Değiştir'),
                   ),
                   const SizedBox(height: 10),
                   TextField(
@@ -151,6 +243,10 @@ class _SourcesScreenState extends State<SourcesScreen> {
       ),
     );
 
+    if (saved != true && source == null && attachmentPath.isNotEmpty) {
+      final abandoned = File(attachmentPath);
+      if (await abandoned.exists()) await abandoned.delete();
+    }
     if (saved == true) {
       try {
         await _repository.saveSource(
@@ -166,6 +262,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
           url: url.text,
           accessedAt: accessed.text,
           notes: notes.text,
+          attachmentPath: attachmentPath,
         );
         if (!mounted) return;
         setState(_reload);
@@ -231,7 +328,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kaynakça')),
+      appBar: AppBar(title: const Text('Kaynakça'), actions: [IconButton(tooltip: 'PDF seç ve ekle', onPressed: _isImportingPdf ? null : _importPdf, icon: _isImportingPdf ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.picture_as_pdf_outlined))]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showSourceDialog(),
         icon: const Icon(Icons.add_rounded),
@@ -291,6 +388,15 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   ),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   children: [
+                    if (source.attachmentPath.isNotEmpty)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => _openPdf(source),
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: const Text('PDF’yi aç ve oku'),
+                        ),
+                      ),
                     if (source.publisher.isNotEmpty)
                       _SourceDetail(label: 'Yayıncı', value: source.publisher),
                     if (source.url.isNotEmpty)
@@ -366,4 +472,23 @@ class _SourceDetail extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PdfReaderScreen extends StatelessWidget {
+  const _PdfReaderScreen({required this.title, required this.path});
+
+  final String title;
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        body: PdfViewer.file(
+          path,
+          params: PdfViewerParams(
+            enableTextSelection: true,
+            pageDropShadow: const BoxShadow(color: Colors.black26, blurRadius: 4),
+          ),
+        ),
+      );
 }

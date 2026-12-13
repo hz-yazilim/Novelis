@@ -63,12 +63,16 @@ class CloudSyncService {
       ('revisions', 'novelis_revisions', true),
       ('characters', 'novelis_characters', false),
       ('character_relationships', 'novelis_character_relationships', false),
-      ('sources', 'novelis_sources', false),
       ('world_notes', 'novelis_world_notes', false),
       ('timeline_events', 'novelis_timeline_events', false),
     ];
 
-    for (final table in tables) {
+    final syncTables = [
+      ...tables,
+      ('sources', 'novelis_sources', false),
+    ];
+
+    for (final table in syncTables) {
       final result = await _syncTable(
         db: db,
         client: client,
@@ -426,7 +430,9 @@ class CloudSyncService {
     Map<String, Object?> row,
     String userId,
   ) {
-    final result = Map<String, dynamic>.from(row);
+    final result = Map<String, dynamic>.from(row)
+      // Local PDF attachments never leave this device.
+      ..remove('attachment_path');
     result['owner_id'] = userId;
     for (final column in [
       'created_at',
@@ -446,6 +452,7 @@ class CloudSyncService {
   ) {
     final result = Map<String, Object?>.from(row)
       ..remove('owner_id');
+    if (localTable == 'sources') result['attachment_path'] = '';
     if (localTable == 'revisions') result.remove('project_id');
     for (final column in [
       'created_at',

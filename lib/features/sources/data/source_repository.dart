@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
@@ -33,6 +35,7 @@ class SourceRepository {
     required String url,
     required String accessedAt,
     required String notes,
+    String attachmentPath = '',
   }) async {
     final normalizedTitle = title.trim();
     if (normalizedTitle.isEmpty) {
@@ -67,6 +70,7 @@ class SourceRepository {
       'url': normalizedUrl,
       'accessed_at': accessedAt.trim(),
       'notes': notes.trim(),
+      'attachment_path': attachmentPath.trim(),
       'updated_at': timestamp,
     };
 
@@ -121,6 +125,7 @@ class SourceRepository {
       url: normalizedUrl,
       accessedAt: accessedAt.trim(),
       notes: notes.trim(),
+      attachmentPath: attachmentPath.trim(),
       createdAt: now,
       updatedAt: now,
     );
@@ -135,7 +140,7 @@ class SourceRepository {
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final existing = await txn.query(
         'sources',
-        columns: ['id'],
+        columns: ['id', 'attachment_path'],
         where: 'id = ? AND project_id = ?',
         whereArgs: [sourceId, projectId],
         limit: 1,
@@ -153,6 +158,11 @@ class SourceRepository {
         where: 'id = ? AND project_id = ?',
         whereArgs: [sourceId, projectId],
       );
+      final attachmentPath = existing.first['attachment_path'] as String? ?? '';
+      if (attachmentPath.isNotEmpty) {
+        final attachment = File(attachmentPath);
+        if (await attachment.exists()) await attachment.delete();
+      }
       await txn.update(
         'projects',
         {'updated_at': timestamp},

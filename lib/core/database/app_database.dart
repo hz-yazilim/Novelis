@@ -14,7 +14,7 @@ class AppDatabase {
     final root = await getDatabasesPath();
     return openDatabase(
       p.join(root, 'novelis.db'),
-      version: 5,
+      version: 6,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
       },
@@ -37,6 +37,11 @@ class AppDatabase {
         }
         if (oldVersion < 5) {
           await _createSyncTables(database);
+        }
+        if (oldVersion < 6) {
+          await database.execute(
+            "ALTER TABLE sources ADD COLUMN attachment_path TEXT NOT NULL DEFAULT ''",
+          );
         }
       },
     );
@@ -100,6 +105,7 @@ class AppDatabase {
         url TEXT NOT NULL DEFAULT '',
         accessed_at TEXT NOT NULL DEFAULT '',
         notes TEXT NOT NULL DEFAULT '',
+        attachment_path TEXT NOT NULL DEFAULT '',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
