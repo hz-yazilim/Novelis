@@ -6,7 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "chapter_revisions",
+    tableName = "revisions",
     foreignKeys = [
         ForeignKey(
             entity = ChapterEntity::class,
@@ -15,14 +15,13 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("chapterId"), Index("createdAt")]
+    indices = [Index("chapterId"), Index(value = ["chapterId", "createdAt"])]
 )
 data class RevisionEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val chapterId: Long,
-    val content: String,
+    @PrimaryKey
+    val id: String,
+    val chapterId: String,
+    val bodySnapshot: String,
     val wordCount: Int,
-    val createdAt: Long = System.currentTimeMillis(),
-    val note: String = ""
+    val createdAt: Long = System.currentTimeMillis()
 )

@@ -55,7 +55,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
   }
 
-  String _extractEpubChapters(List<epubx.EpubChapter> chapters) {
+  String _extractEpubChapters(List<epubx.EpubChapter>? chapters) {
+    if (chapters == null || chapters.isEmpty) return '';
     final parts = <String>[];
     for (final chapter in chapters) {
       final title = chapter.Title ?? '';
@@ -92,7 +93,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['txt', 'md', 'docx', 'pdf', 'epub'],
+        allowedExtensions: const ['txt', 'md', 'epub'],
         withData: true,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
@@ -113,40 +114,6 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       final extension = file.name.split('.').last.toLowerCase();
       late final String body;
       switch (extension) {
-        case 'pdf':
-          body = (await PdfReader.loadFromBytes(bytes)).text;
-          break;
-        case 'docx':
-          final document = await DocxReader.loadFromBytes(bytes);
-          final extractedParts = <String>[];
-          for (final element in document.elements) {
-            if (element is DocxParagraph) {
-              final paragraphText = element.children
-                  .whereType<DocxText>()
-                  .map((run) => run.content)
-                  .join();
-              if (paragraphText.trim().isNotEmpty) {
-                extractedParts.add(paragraphText);
-              }
-            } else if (element is DocxTable) {
-              for (final row in element.rows) {
-                final cells = row.cells.map((cell) {
-                  return cell.children
-                      .whereType<DocxParagraph>()
-                      .map(
-                        (paragraph) => paragraph.children
-                            .whereType<DocxText>()
-                            .map((run) => run.content)
-                            .join(),
-                      )
-                      .join(' ');
-                }).where((value) => value.trim().isNotEmpty).toList();
-                if (cells.isNotEmpty) extractedParts.add(cells.join(' | '));
-              }
-            }
-          }
-          body = extractedParts.join('\n\n');
-          break;
         case 'epub':
           final book = await epubx.EpubReader.readBook(bytes);
           body = _extractEpubChapters(book.Chapters);
@@ -156,19 +123,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           body = utf8.decode(bytes, allowMalformed: false);
           break;
         default:
-          throw const FormatException('Bu dosya biçimi desteklenmiyor.');
+          throw const FormatException(
+            'Bu dosya biçimi desteklenmiyor. Yalnızca TXT, MD ve EPUB dosyaları içe aktarılabilir.',
+          );
       }
 
       final normalizedBody =
           body.startsWith('\uFEFF') ? body.substring(1) : body;
       if (normalizedBody.trim().isEmpty) {
         throw const FormatException(
-          'Belgede aktarılabilir metin bulunamadı. Taranmış PDF dosyaları OCR gerektirir.',
+          'Belgede aktarılabilir metin bulunamadı.',
         );
       }
 
       final rawName = file.name.replaceFirst(
-        RegExp(r'\.(txt|md|docx|pdf|epub)$', caseSensitive: false),
+        RegExp(r'\.(txt|md|epub)$', caseSensitive: false),
         '',
       );
       final titleController = TextEditingController(
@@ -259,19 +228,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     required String title,
   }) async {
     final fileName = '${_safeFileName(widget.project.title)}.$extension';
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            Uint8List.fromList(bytes),
-            mimeType: mimeType,
-            name: fileName,
-          ),
-        ],
-        fileNameOverrides: [fileName],
-        subject: widget.project.title,
-        title: title,
-      ),
+    final file = XFile.fromData(
+      Uint8List.fromList(bytes),
+      mimeType: mimeType,
+      name: fileName,
+    );
+    await Share.shareXFiles(
+      [file],
+      subject: widget.project.title,
+      text: title,
     );
   }
 
@@ -330,7 +295,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     }
   }
 
-  Future<void> _exportBookAsOffice({required bool pdf}) async {
+  Future<void> _exportBookAsDocx() async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
     try {
@@ -346,16 +311,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         }
       }
       final document = builder.build();
-      final bytes = pdf
-          ? await PdfExporter().exportToBytes(document)
-          : await DocxExporter().exportToBytes(document);
+      final bytes = await DocxExporter().exportToBytes(document);
       await _shareBytes(
         bytes: bytes,
-        extension: pdf ? 'pdf' : 'docx',
-        mimeType: pdf
-            ? 'application/pdf'
-            : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        title: pdf ? 'Novelis kitabını PDF aktar' : 'Novelis kitabını Word aktar',
+        extension: 'docx',
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        title: 'Novelis kitabını Word aktar',
       );
     } catch (error) {
       if (!mounted) return;
@@ -456,6 +418,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       );
 
       final encoded = ZipEncoder().encode(archive, level: 0);
+      if (encoded == null) {
+        throw StateError('EPUB dosyası oluşturulamadı.');
+      }
       await _shareBytes(
         bytes: encoded,
         extension: 'epub',
@@ -653,8 +618,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               if (value == 'import') _importTextFile();
               if (value == 'txt') _exportBook(markdown: false);
               if (value == 'md') _exportBook(markdown: true);
-              if (value == 'docx') _exportBookAsOffice(pdf: false);
-              if (value == 'pdf') _exportBookAsOffice(pdf: true);
+              if (value == 'docx') _exportBookAsDocx();
               if (value == 'epub') _exportBookAsEpub();
             },
             itemBuilder: (context) => [
@@ -663,7 +627,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.file_open_outlined),
-                  title: Text('TXT / MD / DOCX / PDF / EPUB içe aktar'),
+                  title: Text('TXT / MD / EPUB içe aktar'),
                 ),
               ),
               const PopupMenuDivider(),
@@ -692,15 +656,6 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.article_outlined),
                   title: Text('Kitabın tamamını Word (DOCX) aktar'),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'pdf',
-                enabled: !_isExporting,
-                child: const ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.picture_as_pdf_outlined),
-                  title: Text('Kitabın tamamını PDF aktar'),
                 ),
               ),
               PopupMenuItem(

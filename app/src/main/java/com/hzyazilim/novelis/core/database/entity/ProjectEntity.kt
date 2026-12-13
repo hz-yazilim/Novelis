@@ -5,15 +5,13 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "projects")
 data class ProjectEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
+    @PrimaryKey
+    val id: String,
     val title: String,
     val description: String = "",
-    val type: String = "FICTION",
-    val genre: String = "",
-    val targetWordCount: Int = 0,
-    val wordCount: Int = 0,
+    val projectType: String = "fiction",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val isArchived: Boolean = false
+    val archivedAt: Long? = null,
+    val deletedAt: Long? = null
 )

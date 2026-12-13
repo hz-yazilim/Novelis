@@ -135,19 +135,15 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
         ? '# ${widget.chapter.title}\n\n$currentText'
         : currentText;
     try {
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              Uint8List.fromList(utf8.encode(exportedText)),
-              mimeType: markdown ? 'text/markdown' : 'text/plain',
-              name: fileName,
-            ),
-          ],
-          fileNameOverrides: [fileName],
-          subject: widget.chapter.title,
-          title: 'Novelis bölümünü dışa aktar',
-        ),
+      final file = XFile.fromData(
+        Uint8List.fromList(utf8.encode(exportedText)),
+        mimeType: markdown ? 'text/markdown' : 'text/plain',
+        name: fileName,
+      );
+      await Share.shareXFiles(
+        [file],
+        subject: widget.chapter.title,
+        text: 'Novelis bölümünü dışa aktar',
       );
     } catch (error) {
       if (!mounted) return;
