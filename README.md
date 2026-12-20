@@ -17,7 +17,7 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 ## Mevcut geliştirme durumu
 - Kurgu / kurgu dışı proje oluşturma ve listeleme
 - Projeye bağlı bölüm oluşturma, adlandırma, silme ve sürükleyerek sıralama
-- Kurgu projelerinde karakter profilleri ve karakterler arası ilişkiler
+- Kurgu projelerinde aranabilir karakter profilleri, karakterler arası ilişkiler ekleme/düzenleme/silme
 - Kurgu dışı projelerde kaynakça, yayın bilgileri ve künye kopyalama
 - Kurgu projelerinde evren notları (mekân, kurum, kural, nesne, kültür) ve sürüklenebilir olay zaman çizelgesi
 - Proje düzenleme, arşivleme, geri yükleme ve çöp kutusu
@@ -25,11 +25,11 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - 850 ms debounce ile otomatik kayıt
 - Kelime ve karakter sayacı
 - Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
-- TXT / Markdown / DOCX / metin tabanlı PDF / EPUB belgelerini yeni bölüm olarak içe aktarma (8 MB sınırı; PDF tarama/OCR kapsam dışı)
+- Ana ekrandan PDF seçerek yeni kitap oluşturma veya mevcut projeye TXT / Markdown / DOCX / metin tabanlı PDF / EPUB belgesi ekleme; içe aktarılan metin doğrudan düzenleyicide açılır. PDF dosyaları mümkün olduğunda dosya yolundan açılır; taranmış PDF için OCR henüz yoktur.
 - Tek bölümü TXT veya Markdown olarak dışa aktarma
 - Kitabın tamamını TXT, Markdown, DOCX, PDF veya EPUB olarak dışa aktarma
 - Editörde tüm eşleşmeleri bulma ve değiştirme
-- Kurgu projeleri için evren hafızası ve sıralanabilir olay zaman çizelgesi
+- Kurgu projeleri için kategoriye göre filtrelenebilir/aranabilir evren hafızası ve sıralanabilir olay zaman çizelgesi
 - AI için proje bağlamı derleyicisi; karakter, ilişki, evren notu, zaman çizelgesi ve kaynakça bilgisini sınırlandırılmış biçimde hazırlar
 - AI her istekte kitabın son 24 dolu bölümünden kısa, metinden seçilmiş hafıza özeti ve son 12 bölümün daha geniş kesitlerini yerel veritabanından yeniden derler; karakter, ilişki, evren notu ve olay çizelgesiyle beraber sunucuya gönderir
 - Bölüm editöründen tek dokunuşla AI tutarlılık raporu alınabilir; rapor metne uygulanmaz, yazar incelemesine sunulur

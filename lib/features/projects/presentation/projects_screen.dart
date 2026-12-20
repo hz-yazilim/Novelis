@@ -1,4 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import '../../../core/backend/supabase_auth_service.dart';
 import '../../sync/data/cloud_sync_service.dart';
@@ -8,6 +12,8 @@ import '../data/project_repository.dart';
 import '../domain/project.dart';
 import 'archived_projects_screen.dart';
 import 'deleted_projects_screen.dart';
+import '../../chapters/data/chapter_repository.dart';
+import '../../chapters/presentation/chapter_editor_screen.dart';
 import '../../chapters/presentation/project_detail_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
@@ -21,6 +27,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   final _repository = ProjectRepository();
   late Future<List<Project>> _projectsFuture;
   bool _isSyncing = false;
+  bool _isImportingPdf = false;
 
   @override
   void initState() {
@@ -30,6 +37,147 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   void _reload() {
     setState(() => _projectsFuture = _repository.getProjects());
+  }
+
+  Future<void> _createProjectFromPdf() async {
+    if (_isImportingPdf) return;
+    setState(() => _isImportingPdf = true);
+    TextEditingController? titleController;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+        withData: false,
+        allowMultiple: false,
+      );
+      if (!mounted || result == null || result.files.isEmpty) return;
+
+      final file = result.files.single;
+      final document = file.path != null
+          ? await PdfDocument.openFile(file.path!)
+          : file.bytes != null && file.bytes!.isNotEmpty
+              ? await PdfDocument.openData(file.bytes!)
+              : throw const FormatException('PDF dosyası okunamadı.');
+      late final String body;
+      try {
+        final pages = <String>[];
+        for (final page in document.pages) {
+          final pageText = (await page.loadText()).fullText.trim();
+          if (pageText.isNotEmpty) pages.add(pageText);
+        }
+        body = pages.join(String.fromCharCode(10) + String.fromCharCode(10));
+      } finally {
+        await document.dispose();
+      }
+      if (body.trim().isEmpty) {
+        throw const FormatException(
+          'Bu PDF seçilebilir metin içermiyor. Taranmış PDF için OCR desteği gerekir.',
+        );
+      }
+
+      final fileName = file.name;
+      final fileTitle = fileName.toLowerCase().endsWith('.pdf')
+          ? fileName.substring(0, fileName.length - 4)
+          : fileName;
+      titleController = TextEditingController(
+        text: fileTitle.trim().isEmpty ? 'İçe aktarılan roman' : fileTitle,
+      );
+      var projectType = ProjectType.fiction;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('PDF ile yeni kitap oluştur'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'Kitap adı'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<ProjectType>(
+                  value: projectType,
+                  decoration: const InputDecoration(labelText: 'Kitap türü'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: ProjectType.fiction,
+                      child: Text('Kurgu / Roman'),
+                    ),
+                    DropdownMenuItem(
+                      value: ProjectType.nonfiction,
+                      child: Text('Kurgu dışı'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => projectType = value);
+                  },
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  body.length.toString() + ' karakter · ' +
+                      body.trim().split(' ').where((word) => word.isNotEmpty).length.toString() +
+                      ' kelime',
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'PDF metni yeni bir kitap ve düzenlenebilir ilk bölüm olarak aktarılacak. Orijinal PDF sayfa tasarımı metin editörüne aktarılmaz.',
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Vazgeç'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (titleController!.text.trim().isNotEmpty) {
+                    Navigator.pop(dialogContext, true);
+                  }
+                },
+                child: const Text('Kitabı oluştur ve düzenle'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed != true) return;
+
+      final project = await _repository.createProject(
+        title: titleController.text,
+        description: 'PDF belgesinden içe aktarıldı.',
+        type: projectType,
+      );
+      final chapter = await ChapterRepository().createChapterWithBody(
+        projectId: project.id,
+        title: 'İlk bölüm',
+        body: body,
+      );
+      if (!mounted) return;
+      _reload();
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ChapterEditorScreen(chapter: chapter),
+        ),
+      );
+      if (mounted) _reload();
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message.toString())),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF ile kitap oluşturulamadı: $error')),
+      );
+    } finally {
+      titleController?.dispose();
+      if (mounted) setState(() => _isImportingPdf = false);
+    }
   }
 
   Future<void> _syncCloud() async {
@@ -286,6 +434,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
         ),
         actions: [
+          IconButton(
+            tooltip: 'PDF dosyasından kitap oluştur',
+            onPressed: _isImportingPdf ? null : _createProjectFromPdf,
+            icon: _isImportingPdf
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined),
+          ),
           IconButton(
             tooltip: 'Arşiv',
             onPressed: () async {

@@ -1,14 +1,15 @@
+// ignore_for_file: deprecated_member_use
+
+import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:archive/archive.dart';
 import 'package:docx_creator/docx_creator.dart';
-import 'package:epubx/epubx.dart' as epubx;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' show parse;
-import 'package:pdfrx/pdfrx.dart';
+import 'package:pdfrx/pdfrx.dart' as pdfx;
 import 'package:share_plus/share_plus.dart';
 import 'package:xml/xml.dart';
 
@@ -57,17 +58,98 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
   }
 
-  String _extractEpubChapters(List<epubx.EpubChapter>? chapters) {
-    if (chapters == null || chapters.isEmpty) return '';
+  String _extractEpubText(List<int> bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final containerFile = archive.findFile('META-INF/container.xml');
+    if (containerFile == null) {
+      throw const FormatException('EPUB içindekiler dosyası bulunamadı.');
+    }
+    final containerXml = XmlDocument.parse(
+      utf8.decode(containerFile.content as List<int>, allowMalformed: false),
+    );
+    final rootfiles = containerXml.descendants
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'rootfile');
+    final packagePath = rootfiles.isEmpty
+        ? null
+        : rootfiles.first.getAttribute('full-path');
+    if (packagePath == null || packagePath.isEmpty) {
+      throw const FormatException('EPUB kitap paketi yolu okunamadı.');
+    }
+    final packageFile = archive.findFile(packagePath);
+    if (packageFile == null) {
+      throw const FormatException('EPUB kitap içeriği bulunamadı.');
+    }
+    final packageXml = XmlDocument.parse(
+      utf8.decode(packageFile.content as List<int>, allowMalformed: false),
+    );
+    final manifest = <String, String>{};
+    for (final item in packageXml.descendants.whereType<XmlElement>().where(
+      (element) => element.name.local == 'item',
+    )) {
+      final id = item.getAttribute('id');
+      final href = item.getAttribute('href');
+      final mediaType = item.getAttribute('media-type') ?? '';
+      if (id != null &&
+          href != null &&
+          (mediaType.contains('xhtml') || href.toLowerCase().endsWith('.html'))) {
+        manifest[id] = href;
+      }
+    }
+
+    String resolvePath(String base, String relative) {
+      final decoded = Uri.decodeComponent(relative.split('#').first.split('?').first);
+      final segments = <String>[];
+      for (final segment in ('$base$decoded').split('/')) {
+        if (segment.isEmpty || segment == '.') continue;
+        if (segment == '..') {
+          if (segments.isNotEmpty) segments.removeLast();
+        } else {
+          segments.add(segment);
+        }
+      }
+      return segments.join('/');
+    }
+
+    final packageDirectory = packagePath.contains('/')
+        ? packagePath.substring(0, packagePath.lastIndexOf('/') + 1)
+        : '';
+    final spineIds = packageXml.descendants
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'itemref')
+        .map((item) => item.getAttribute('idref'))
+        .whereType<String>();
     final parts = <String>[];
-    for (final chapter in chapters) {
-      final title = chapter.Title ?? '';
-      final htmlBody = chapter.HtmlContent ?? '';
-      final textBody = parse(htmlBody).body?.text ?? '';
-      if (title.trim().isNotEmpty) parts.add(title.trim());
-      if (textBody.trim().isNotEmpty) parts.add(textBody.trim());
-      final nested = _extractEpubChapters(chapter.SubChapters);
-      if (nested.isNotEmpty) parts.add(nested);
+    for (final id in spineIds) {
+      final href = manifest[id];
+      if (href == null) continue;
+      final contentFile = archive.findFile(resolvePath(packageDirectory, href));
+      if (contentFile == null) continue;
+      final html = utf8.decode(
+        contentFile.content as List<int>,
+        allowMalformed: true,
+      );
+      final normalizedHtml = html
+          .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+          .replaceAll(
+            RegExp(
+              r'</(p|div|h[1-6]|li|blockquote|section|article)\s*>',
+              caseSensitive: false,
+            ),
+            '\n\n',
+          );
+      final parsed = parse(normalizedHtml);
+      final title = (parsed.querySelector('title')?.text ??
+              parsed.querySelector('h1')?.text ??
+              parsed.querySelector('h2')?.text ??
+              '')
+          .trim();
+      final text = (parsed.body?.text ?? '').trim();
+      if (title.isNotEmpty) parts.add(title);
+      if (text.isNotEmpty && text != title) parts.add(text);
+    }
+    if (parts.isEmpty) {
+      throw const FormatException('EPUB içinde aktarılabilir bölüm metni bulunamadı.');
     }
     return parts.join('\n\n');
   }
@@ -141,52 +223,57 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['txt', 'md', 'epub', 'docx', 'pdf'],
-        withData: true,
+        withData: false,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
 
       final file = result.files.single;
-      const maxBytes = 8 * 1024 * 1024;
-      if (file.size > maxBytes) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Dosya en fazla 8 MB olabilir.')),
-        );
-        return;
-      }
-      final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty) {
-        throw const FormatException('Dosya içeriği okunamadı.');
-      }
-
       final extension = file.name.split('.').last.toLowerCase();
+      final bytes = extension == 'pdf'
+          ? file.bytes
+          : file.path != null
+              ? await File(file.path!).readAsBytes()
+              : file.bytes;
       late final String body;
       switch (extension) {
         case 'epub':
-          final book = await epubx.EpubReader.readBook(bytes);
-          body = _extractEpubChapters(book.Chapters);
+          if (bytes == null || bytes.isEmpty) {
+            throw const FormatException('EPUB dosyasının içeriği okunamadı.');
+          }
+          body = _extractEpubText(bytes);
           break;
         case 'txt':
         case 'md':
+          if (bytes == null || bytes.isEmpty) {
+            throw const FormatException('Metin dosyasının içeriği okunamadı.');
+          }
           body = utf8.decode(bytes, allowMalformed: false);
           break;
         case 'docx':
+          if (bytes == null || bytes.isEmpty) {
+            throw const FormatException('Word dosyasının içeriği okunamadı.');
+          }
           body = _extractDocxText(bytes);
           break;
         case 'pdf':
-          final document = await PdfDocument.openData(Uint8List.fromList(bytes));
+          final document = file.path != null
+              ? await pdfx.PdfDocument.openFile(file.path!)
+              : bytes != null && bytes.isNotEmpty
+                  ? await pdfx.PdfDocument.openData(Uint8List.fromList(bytes))
+                  : throw const FormatException('PDF dosyası açılamadı.');
           try {
             final pages = <String>[];
             for (final page in document.pages) {
               final pageText = (await page.loadText()).fullText.trim();
               if (pageText.isNotEmpty) pages.add(pageText);
             }
-            body = pages.join('\n\n');
+            body = pages.join(String.fromCharCode(10) + String.fromCharCode(10));
           } finally {
             await document.dispose();
           }
           if (body.trim().isEmpty) {
             throw const FormatException(
-              'PDF içinde seçilebilir metin bulunamadı. Bu taranmış dosya için OCR henüz desteklenmiyor.',
+              'Bu PDF taranmış görüntülerden oluşuyor veya seçilebilir metin içermiyor. Görüntü tabanlı PDF için OCR gerekir.',
             );
           }
           break;
@@ -264,8 +351,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         }
         setState(_reload);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"${chapter.title}" yeni bölüm olarak eklendi.')),
+          const SnackBar(content: Text('Belge düzenlenebilir bölüm olarak içe aktarıldı.')),
         );
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChapterEditorScreen(chapter: chapter),
+          ),
+        );
+        if (mounted) setState(_reload);
       }
       titleController.dispose();
     } on FormatException catch (error) {
@@ -397,6 +490,39 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     }
   }
 
+  Future<void> _exportBookAsPdf() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final chapters = await _loadExportableChapters();
+      final builder = docx()..h1(widget.project.title);
+      for (final chapter in chapters) {
+        builder.h2(chapter.title);
+        final paragraphs = chapter.body
+            .replaceAll('\r\n', '\n')
+            .split(RegExp(r'\n\s*\n'));
+        for (final paragraph in paragraphs) {
+          if (paragraph.trim().isNotEmpty) builder.p(paragraph.trim());
+        }
+      }
+      final document = builder.build();
+      final bytes = await PdfExporter().exportToBytes(document);
+      await _shareBytes(
+        bytes: bytes,
+        extension: 'pdf',
+        mimeType: 'application/pdf',
+        title: 'Novelis kitabını PDF aktar',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF dışa aktarılamadı: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
   Future<void> _exportBookAsEpub() async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
@@ -486,9 +612,6 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       );
 
       final encoded = ZipEncoder().encode(archive, level: 0);
-      if (encoded == null) {
-        throw StateError('EPUB dosyası oluşturulamadı.');
-      }
       await _shareBytes(
         bytes: encoded,
         extension: 'epub',
@@ -687,6 +810,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               if (value == 'txt') _exportBook(markdown: false);
               if (value == 'md') _exportBook(markdown: true);
               if (value == 'docx') _exportBookAsDocx();
+              if (value == 'pdf') _exportBookAsPdf();
               if (value == 'epub') _exportBookAsEpub();
             },
             itemBuilder: (context) => [
@@ -724,6 +848,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.article_outlined),
                   title: Text('Kitabın tamamını Word (DOCX) aktar'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'pdf',
+                enabled: !_isExporting,
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.picture_as_pdf_outlined),
+                  title: Text('Kitabın tamamını PDF aktar'),
                 ),
               ),
               PopupMenuItem(

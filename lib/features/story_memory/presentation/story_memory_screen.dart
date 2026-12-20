@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 
 import '../data/story_memory_repository.dart';
@@ -46,6 +48,8 @@ class _WorldNotesTab extends StatefulWidget {
 class _WorldNotesTabState extends State<_WorldNotesTab> {
   final _repository = StoryMemoryRepository();
   late Future<List<WorldNote>> _future;
+  String _query = '';
+  WorldNoteCategory? _categoryFilter;
 
   @override
   void initState() {
@@ -100,6 +104,7 @@ class _WorldNotesTabState extends State<_WorldNotesTab> {
                   maxLines: 8,
                   decoration: const InputDecoration(
                     labelText: 'Açıklama ve kanon bilgileri',
+                    hintText: 'Geçmiş, kurallar, sınırlar, istisnalar, görünüm ve hikâyedeki etkisi…',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -208,40 +213,103 @@ class _WorldNotesTabState extends State<_WorldNotesTab> {
                   'Henüz evren bilgisi yok. Mekânları, kuralları, kültürleri ve önemli nesneleri burada saklayabilirsin.',
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            itemCount: notes.length,
-            itemBuilder: (context, index) {
-              final note = notes[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  title: Text(
-                    note.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+          final query = _query.trim().toLowerCase();
+          final filteredNotes = notes.where((note) {
+            final matchesCategory =
+                _categoryFilter == null || note.category == _categoryFilter;
+            final matchesQuery = query.isEmpty ||
+                note.title.toLowerCase().contains(query) ||
+                note.content.toLowerCase().contains(query) ||
+                note.category.label.toLowerCase().contains(query);
+            return matchesCategory && matchesQuery;
+          }).toList(growable: false);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search_rounded),
+                    hintText: 'Evren bilgisi ara',
+                    border: OutlineInputBorder(),
                   ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      '${note.category.label} · ${note.content}',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  onTap: () => _editNote(note: note),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') _editNote(note: note);
-                      if (value == 'delete') _deleteNote(note);
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-                      PopupMenuItem(value: 'delete', child: Text('Sil')),
-                    ],
-                  ),
+                  onChanged: (value) => setState(() => _query = value),
                 ),
-              );
-            },
+              ),
+              SizedBox(
+                height: 54,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ChoiceChip(
+                        label: const Text('Tümü'),
+                        selected: _categoryFilter == null,
+                        onSelected: (_) => setState(() => _categoryFilter = null),
+                      ),
+                    ),
+                    for (final category in WorldNoteCategory.values)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          label: Text(category.label),
+                          selected: _categoryFilter == category,
+                          onSelected: (_) => setState(() => _categoryFilter = category),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: filteredNotes.isEmpty
+                    ? const Center(
+                        child: Text('Bu filtreyle eşleşen evren bilgisi bulunamadı.'),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                        itemCount: filteredNotes.length,
+                        itemBuilder: (context, index) {
+                          final note = filteredNotes[index];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              title: Text(
+                                note.title,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Text(
+                                  note.category.label + ' · ' + note.content,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onTap: () => _editNote(note: note),
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  if (value == 'edit') _editNote(note: note);
+                                  if (value == 'delete') _deleteNote(note);
+                                },
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Düzenle'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Sil'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
@@ -261,6 +329,7 @@ class _TimelineTab extends StatefulWidget {
 class _TimelineTabState extends State<_TimelineTab> {
   final _repository = StoryMemoryRepository();
   late Future<List<TimelineEvent>> _future;
+  String _query = '';
 
   @override
   void initState() {
@@ -436,54 +505,95 @@ class _TimelineTabState extends State<_TimelineTab> {
                   'Henüz olay eklenmedi. Hikâyenin olaylarını sırayla kaydet ve sürükleyerek yeniden düzenle.',
             );
           }
-          return ReorderableListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            itemCount: events.length,
-            onReorder: (oldIndex, newIndex) =>
-                _reorder(events, oldIndex, newIndex),
-            itemBuilder: (context, index) {
-              final event = events[index];
-              return Card(
-                key: ValueKey(event.id),
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: const Color(0xFFF1E8D8),
-                    child: Text(
-                      '${index + 1}',
-                      style: const TextStyle(color: Color(0xFF8B6D3F)),
-                    ),
+          final query = _query.trim().toLowerCase();
+          final visibleEvents = events.where((event) {
+            return query.isEmpty ||
+                event.title.toLowerCase().contains(query) ||
+                event.storyDate.toLowerCase().contains(query) ||
+                event.description.toLowerCase().contains(query);
+          }).toList(growable: false);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search_rounded),
+                    hintText: 'Olay, tarih veya açıklama ara',
+                    border: OutlineInputBorder(),
                   ),
-                  title: Text(
-                    event.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      [
-                        if (event.storyDate.trim().isNotEmpty) event.storyDate,
-                        if (event.description.trim().isNotEmpty)
-                          event.description,
-                      ].join(' · '),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  onTap: () => _editEvent(event: event),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') _editEvent(event: event);
-                      if (value == 'delete') _deleteEvent(event);
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-                      PopupMenuItem(value: 'delete', child: Text('Sil')),
-                    ],
-                  ),
+                  onChanged: (value) => setState(() => _query = value),
                 ),
-              );
-            },
+              ),
+              Expanded(
+                child: visibleEvents.isEmpty
+                    ? const Center(child: Text('Aramana uygun olay bulunamadı.'))
+                    : ReorderableListView.builder(
+                        buildDefaultDragHandles: query.isEmpty,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                        itemCount: visibleEvents.length,
+                        onReorder: (oldIndex, newIndex) {
+                          if (query.isEmpty) {
+                            _reorder(events, oldIndex, newIndex);
+                          }
+                        },
+                        itemBuilder: (context, index) {
+                          final event = visibleEvents[index];
+                          return Card(
+                            key: ValueKey(event.id),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: const Color(0xFFF1E8D8),
+                                child: Text(
+                                  (index + 1).toString(),
+                                  style: const TextStyle(
+                                    color: Color(0xFF8B6D3F),
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                event.title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Text(
+                                  [
+                                    if (event.storyDate.trim().isNotEmpty)
+                                      event.storyDate,
+                                    if (event.description.trim().isNotEmpty)
+                                      event.description,
+                                  ].join(' · '),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onTap: () => _editEvent(event: event),
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  if (value == 'edit') _editEvent(event: event);
+                                  if (value == 'delete') _deleteEvent(event);
+                                },
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Düzenle'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Sil'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),

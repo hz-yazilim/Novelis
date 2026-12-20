@@ -1,0 +1,28 @@
+name: Flutter CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze lib/features/chapters/presentation/project_detail_screen.dart lib/features/projects/presentation/projects_screen.dart lib/features/characters/presentation/characters_screen.dart lib/features/story_memory/presentation/story_memory_screen.dart test/domain_models_test.dart
+      - name: Test
+        run: flutter test
