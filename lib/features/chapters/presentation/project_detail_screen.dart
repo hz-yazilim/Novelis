@@ -8,7 +8,7 @@ import 'package:docx_creator/docx_creator.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' show parse;
-import 'package:pdfrx/pdfrx.dart';
+import 'package:pdfrx/pdfrx.dart' as pdfx;
 import 'package:share_plus/share_plus.dart';
 import 'package:xml/xml.dart';
 
@@ -256,9 +256,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           break;
         case 'pdf':
           final document = file.path != null
-              ? await PdfDocument.openFile(file.path!)
+              ? await pdfx.PdfDocument.openFile(file.path!)
               : bytes != null && bytes.isNotEmpty
-                  ? await PdfDocument.openData(Uint8List.fromList(bytes))
+                  ? await pdfx.PdfDocument.openData(Uint8List.fromList(bytes))
                   : throw const FormatException('PDF dosyası açılamadı.');
           try {
             final pages = <String>[];
