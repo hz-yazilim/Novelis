@@ -46,6 +46,8 @@ class _WorldNotesTab extends StatefulWidget {
 class _WorldNotesTabState extends State<_WorldNotesTab> {
   final _repository = StoryMemoryRepository();
   late Future<List<WorldNote>> _future;
+  String _query = '';
+  WorldNoteCategory? _categoryFilter;
 
   @override
   void initState() {
@@ -100,6 +102,7 @@ class _WorldNotesTabState extends State<_WorldNotesTab> {
                   maxLines: 8,
                   decoration: const InputDecoration(
                     labelText: 'Açıklama ve kanon bilgileri',
+                    hintText: 'Geçmiş, kurallar, sınırlar, istisnalar, görünüm ve hikâyedeki etkisi…',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -208,12 +211,64 @@ class _WorldNotesTabState extends State<_WorldNotesTab> {
                   'Henüz evren bilgisi yok. Mekânları, kuralları, kültürleri ve önemli nesneleri burada saklayabilirsin.',
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            itemCount: notes.length,
-            itemBuilder: (context, index) {
-              final note = notes[index];
-              return Card(
+          final query = _query.trim().toLowerCase();
+          final filteredNotes = notes.where((note) {
+            final matchesCategory =
+                _categoryFilter == null || note.category == _categoryFilter;
+            final matchesQuery = query.isEmpty ||
+                note.title.toLowerCase().contains(query) ||
+                note.content.toLowerCase().contains(query) ||
+                note.category.label.toLowerCase().contains(query);
+            return matchesCategory && matchesQuery;
+          }).toList(growable: false);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search_rounded),
+                    hintText: 'Evren bilgisi ara',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              ),
+              SizedBox(
+                height: 54,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ChoiceChip(
+                        label: const Text('Tümü'),
+                        selected: _categoryFilter == null,
+                        onSelected: (_) => setState(() => _categoryFilter = null),
+                      ),
+                    ),
+                    for (final category in WorldNoteCategory.values)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          label: Text(category.label),
+                          selected: _categoryFilter == category,
+                          onSelected: (_) => setState(() => _categoryFilter = category),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: filteredNotes.isEmpty
+                    ? const Center(child: Text('Bu filtreyle eşleşen evren bilgisi bulunamadı.'))
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                        itemCount: filteredNotes.length,
+                        itemBuilder: (context, index) {
+                          final note = filteredNotes[index];
+                          return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
                   title: Text(
@@ -240,8 +295,10 @@ class _WorldNotesTabState extends State<_WorldNotesTab> {
                     ],
                   ),
                 ),
-              );
-            },
+                          );
+                        },
+                      ),
+            ],
           );
         },
       ),
