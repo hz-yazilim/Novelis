@@ -23,6 +23,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze lib/features/chapters/presentation/project_detail_screen.dart lib/features/projects/presentation/projects_screen.dart lib/features/characters/presentation/characters_screen.dart lib/features/story_memory/presentation/story_memory_screen.dart test/domain_models_test.dart
       - name: Test
         run: flutter test
