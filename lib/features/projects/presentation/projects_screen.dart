@@ -221,7 +221,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       try {
         if (project == null) {
           await _repository.createProject(
-            title: titleController.text,
+            title: titleController!.text,
             description: descriptionController.text,
             type: type,
           );
