@@ -182,7 +182,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               final pageText = (await page.loadText()).fullText.trim();
               if (pageText.isNotEmpty) pages.add(pageText);
             }
-            body = pages.join('\\n\\n');
+            body = pages.join(String.fromCharCode(10, 10));
           } finally {
             await document.dispose();
           }
