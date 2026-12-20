@@ -66,8 +66,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final containerXml = XmlDocument.parse(
       utf8.decode(containerFile.content as List<int>, allowMalformed: false),
     );
-    final rootfile = containerXml.findAllElements('rootfile').firstOrNull;
-    final packagePath = rootfile?.getAttribute('full-path');
+    final rootfiles = containerXml.descendants
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'rootfile');
+    final packagePath = rootfiles.isEmpty
+        ? null
+        : rootfiles.first.getAttribute('full-path');
     if (packagePath == null || packagePath.isEmpty) {
       throw const FormatException('EPUB kitap paketi yolu okunamadı.');
     }
@@ -79,7 +83,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       utf8.decode(packageFile.content as List<int>, allowMalformed: false),
     );
     final manifest = <String, String>{};
-    for (final item in packageXml.findAllElements('item')) {
+    for (final item in packageXml.descendants.whereType<XmlElement>().where(
+      (element) => element.name.local == 'item',
+    )) {
       final id = item.getAttribute('id');
       final href = item.getAttribute('href');
       final mediaType = item.getAttribute('media-type') ?? '';
@@ -107,8 +113,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final packageDirectory = packagePath.contains('/')
         ? packagePath.substring(0, packagePath.lastIndexOf('/') + 1)
         : '';
-    final spineIds = packageXml
-        .findAllElements('itemref')
+    final spineIds = packageXml.descendants
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'itemref')
         .map((item) => item.getAttribute('idref'))
         .whereType<String>();
     final parts = <String>[];
