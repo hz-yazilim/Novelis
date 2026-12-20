@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -141,13 +142,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['txt', 'md', 'epub', 'docx', 'pdf'],
-        withData: true,
+        withData: false,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
 
       final file = result.files.single;
       final extension = file.name.split('.').last.toLowerCase();
-      final bytes = file.bytes;
+      final bytes = file.path != null
+          ? await File(file.path!).readAsBytes()
+          : file.bytes;
       late final String body;
       switch (extension) {
         case 'epub':
