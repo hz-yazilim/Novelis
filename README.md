@@ -24,6 +24,7 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - Yerel SQLite üzerinden bölüm metni saklama
 - 850 ms debounce ile otomatik kayıt
 - Kelime ve karakter sayacı
+- Kitabın tamamı için sayfa sayfa okuma modu: A4, A5 ve roman sayfası oranı; otomatik metin sayfalama, sayfa numarası/toplam sayfa, kaydedilen okuma konumu, yazı boyutu, satır aralığı ve krem/beyaz/koyu sayfa teması.
 - Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
 - Ana ekrandan PDF seçerek yeni kitap oluşturma veya mevcut projeye TXT / Markdown / DOCX / metin tabanlı PDF / EPUB belgesi ekleme; içe aktarılan metin doğrudan düzenleyicide açılır. PDF dosyaları mümkün olduğunda dosya yolundan açılır; taranmış PDF için OCR henüz yoktur.
 - Tek bölümü TXT veya Markdown olarak dışa aktarma

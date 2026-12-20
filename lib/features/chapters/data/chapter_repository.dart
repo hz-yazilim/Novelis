@@ -434,6 +434,75 @@ class ChapterRepository {
     final trimmed = text.trim();
     return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
   }
+
+  Future<Map<String, Object?>> getReaderPreferences(String projectId) async {
+    final db = await _database.database;
+    final keys = [
+      'reader_page_size_$projectId',
+      'reader_paper_theme_$projectId',
+      'reader_font_size_$projectId',
+      'reader_line_height_$projectId',
+      'reader_page_index_$projectId',
+    ];
+    final rows = await db.query(
+      'sync_state',
+      columns: ['key', 'value'],
+      where: 'key IN (${keys.map((_) => '?').join(',')})',
+      whereArgs: keys,
+    );
+    final values = {
+      for (final row in rows) row['key'] as String: row['value'] as String,
+    };
+    return {
+      'page_size': values[keys[0]] ?? 'novel',
+      'paper_theme': values[keys[1]] ?? 'ivory',
+      'font_size': double.tryParse(values[keys[2]] ?? '') ?? 16.0,
+      'line_height': double.tryParse(values[keys[3]] ?? '') ?? 1.65,
+      'page_index': int.tryParse(values[keys[4]] ?? '') ?? 0,
+    };
+  }
+
+  Future<void> saveReaderPreferences({
+    required String projectId,
+    required String pageSize,
+    required String paperTheme,
+    required double fontSize,
+    required double lineHeight,
+    required int pageIndex,
+  }) async {
+    if (!const {'a4', 'a5', 'novel'}.contains(pageSize)) {
+      throw ArgumentError.value(pageSize, 'pageSize');
+    }
+    if (!const {'ivory', 'white', 'dark'}.contains(paperTheme)) {
+      throw ArgumentError.value(paperTheme, 'paperTheme');
+    }
+    if (fontSize < 12 || fontSize > 24 ||
+        lineHeight < 1.3 || lineHeight > 2.1 || pageIndex < 0) {
+      throw ArgumentError('Okuma ayarları geçersiz.');
+    }
+    final db = await _database.database;
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final values = <String, String>{
+      'reader_page_size_$projectId': pageSize,
+      'reader_paper_theme_$projectId': paperTheme,
+      'reader_font_size_$projectId': fontSize.toString(),
+      'reader_line_height_$projectId': lineHeight.toString(),
+      'reader_page_index_$projectId': pageIndex.toString(),
+    };
+    final batch = db.batch();
+    for (final entry in values.entries) {
+      batch.insert(
+        'sync_state',
+        {
+          'key': entry.key,
+          'value': entry.value,
+          'updated_at': timestamp,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
 }
 
 class ChapterRevision {

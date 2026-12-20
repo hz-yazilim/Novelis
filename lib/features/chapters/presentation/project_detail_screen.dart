@@ -20,6 +20,7 @@ import '../../story_memory/presentation/story_memory_screen.dart';
 import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
+import 'paged_reader_screen.dart';
 
 class ProjectDetailScreen extends StatefulWidget {
   const ProjectDetailScreen({super.key, required this.project});
@@ -787,6 +788,25 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     }
   }
 
+  Future<void> _openPagedReader() async {
+    final chapters = await _repository.getChapters(widget.project.id);
+    if (!mounted) return;
+    if (chapters.isEmpty || chapters.every((chapter) => chapter.body.trim().isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Okumak için önce kitaba metin eklemelisin.')),
+      );
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PagedReaderScreen(
+          projectId: widget.project.id,
+          bookTitle: widget.project.title,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openChapter(Chapter chapter) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -803,6 +823,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       appBar: AppBar(
         title: Text(widget.project.title),
         actions: [
+          IconButton(
+            tooltip: 'Sayfa sayfa oku',
+            onPressed: _openPagedReader,
+            icon: const Icon(Icons.menu_book_rounded),
+          ),
           PopupMenuButton<String>(
             tooltip: 'Kitap ve belge işlemleri',
             onSelected: (value) {
