@@ -116,7 +116,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 const SizedBox(height: 10),
                 Text(
                   body.length.toString() + ' karakter · ' +
-                      body.trim().split(RegExp(r'\\s+')).length.toString() +
+                      body.trim().split(' ').where((word) => word.isNotEmpty).length.toString() +
                       ' kelime',
                   style: Theme.of(dialogContext).textTheme.bodySmall,
                 ),
