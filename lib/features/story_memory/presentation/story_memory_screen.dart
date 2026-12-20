@@ -318,6 +318,7 @@ class _TimelineTab extends StatefulWidget {
 class _TimelineTabState extends State<_TimelineTab> {
   final _repository = StoryMemoryRepository();
   late Future<List<TimelineEvent>> _future;
+  String _query = '';
 
   @override
   void initState() {
@@ -493,13 +494,37 @@ class _TimelineTabState extends State<_TimelineTab> {
                   'Henüz olay eklenmedi. Hikâyenin olaylarını sırayla kaydet ve sürükleyerek yeniden düzenle.',
             );
           }
-          return ReorderableListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            itemCount: events.length,
-            onReorder: (oldIndex, newIndex) =>
-                _reorder(events, oldIndex, newIndex),
+          final query = _query.trim().toLowerCase();
+          final visibleEvents = events.where((event) =>
+              query.isEmpty ||
+              event.title.toLowerCase().contains(query) ||
+              event.storyDate.toLowerCase().contains(query) ||
+              event.description.toLowerCase().contains(query)).toList(growable: false);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search_rounded),
+                    hintText: 'Olay, tarih veya açıklama ara',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              ),
+              Expanded(
+                child: visibleEvents.isEmpty
+                    ? const Center(child: Text('Aramana uygun olay bulunamadı.'))
+                    : ReorderableListView.builder(
+            buildDefaultDragHandles: query.isEmpty,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            itemCount: visibleEvents.length,
+            onReorder: (oldIndex, newIndex) {
+              if (query.isEmpty) _reorder(events, oldIndex, newIndex);
+            },
             itemBuilder: (context, index) {
-              final event = events[index];
+              final event = visibleEvents[index];
               return Card(
                 key: ValueKey(event.id),
                 margin: const EdgeInsets.only(bottom: 10),
@@ -539,8 +564,9 @@ class _TimelineTabState extends State<_TimelineTab> {
                     ],
                   ),
                 ),
-              );
-            },
+                    ),
+              ),
+            ],
           );
         },
       ),
