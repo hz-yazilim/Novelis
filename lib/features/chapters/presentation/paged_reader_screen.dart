@@ -42,6 +42,9 @@ class _PagedReaderScreenState extends State<PagedReaderScreen> {
   double _lineHeight = 1.65;
   bool _isLoading = true;
   String? _error;
+  String _paginationCacheKey = '';
+  List<_ReaderPage> _cachedPages = const [];
+  Future<void> _preferenceQueue = Future<void>.value();
 
   @override
   void initState() {
@@ -82,19 +85,40 @@ class _PagedReaderScreenState extends State<PagedReaderScreen> {
     }
   }
 
-  Future<void> _savePreferences() async {
-    try {
-      await _repository.saveReaderPreferences(
-        projectId: widget.projectId,
-        pageSize: _pageSize.name,
-        paperTheme: _paperTheme.name,
-        fontSize: _fontSize,
-        lineHeight: _lineHeight,
-        pageIndex: _pageIndex,
-      );
-    } catch (_) {
-      // Reading remains available if optional progress metadata cannot be saved.
+  Future<void> _savePreferences() {
+    _preferenceQueue = _preferenceQueue.then((_) async {
+      try {
+        await _repository.saveReaderPreferences(
+          projectId: widget.projectId,
+          pageSize: _pageSize.name,
+          paperTheme: _paperTheme.name,
+          fontSize: _fontSize,
+          lineHeight: _lineHeight,
+          pageIndex: _pageIndex,
+        );
+      } catch (_) {
+        // Reading remains available if optional local metadata cannot be saved.
+      }
+    });
+    return _preferenceQueue;
+  }
+
+  List<_ReaderPage> _pagesFor({
+    required double width,
+    required double height,
+  }) {
+    final key = [
+      width.toStringAsFixed(1),
+      height.toStringAsFixed(1),
+      _fontSize.toStringAsFixed(2),
+      _lineHeight.toStringAsFixed(2),
+      _chapters.map((chapter) => '${chapter.id}:${chapter.updatedAt.microsecondsSinceEpoch}').join('|'),
+    ].join(':');
+    if (key != _paginationCacheKey) {
+      _cachedPages = _paginate(width, height);
+      _paginationCacheKey = key;
     }
+    return _cachedPages;
   }
 
   TextStyle get _readingStyle => TextStyle(
@@ -312,7 +336,7 @@ class _PagedReaderScreenState extends State<PagedReaderScreen> {
           final pageHeight = pageWidth / _pageSize.ratio;
           final contentWidth = math.max(80.0, pageWidth - 64);
           final contentHeight = math.max(80.0, pageHeight - 112);
-          final pages = _paginate(contentWidth, contentHeight);
+          final pages = _pagesFor(width: contentWidth, height: contentHeight);
           if (pages.isEmpty) {
             return const Center(child: Text('Okunacak metin bulunamadı.'));
           }
