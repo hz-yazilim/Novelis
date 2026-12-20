@@ -27,7 +27,7 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
 - TXT / Markdown / DOCX / metin tabanlı PDF / EPUB belgelerini mevcut projeye düzenlenebilir yeni bölüm olarak içe aktarma; içe aktarılan metin doğrudan editörde açılır. PDF dosyaları mümkün olduğunda dosya yolundan açılır; taranmış PDF için OCR henüz yoktur.
 - Tek bölümü TXT veya Markdown olarak dışa aktarma
-- Kitabın tamamını TXT, Markdown, DOCX veya EPUB olarak dışa aktarma
+- Kitabın tamamını TXT, Markdown, DOCX, PDF veya EPUB olarak dışa aktarma
 - Editörde tüm eşleşmeleri bulma ve değiştirme
 - Kurgu projeleri için kategoriye göre filtrelenebilir/aranabilir evren hafızası ve sıralanabilir olay zaman çizelgesi
 - AI için proje bağlamı derleyicisi; karakter, ilişki, evren notu, zaman çizelgesi ve kaynakça bilgisini sınırlandırılmış biçimde hazırlar
