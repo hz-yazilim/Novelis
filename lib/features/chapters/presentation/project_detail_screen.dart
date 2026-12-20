@@ -148,9 +148,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
       final file = result.files.single;
       final extension = file.name.split('.').last.toLowerCase();
-      final bytes = file.path != null
-          ? await File(file.path!).readAsBytes()
-          : file.bytes;
+      final bytes = extension == 'pdf'
+          ? file.bytes
+          : file.path != null
+              ? await File(file.path!).readAsBytes()
+              : file.bytes;
       late final String body;
       switch (extension) {
         case 'epub':
