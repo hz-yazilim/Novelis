@@ -433,33 +433,7 @@ class ChapterRepository {
   int _countWords(String text) {
     final trimmed = text.trim();
     return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
-  }
-}
-
-class ChapterRevision {
-  const ChapterRevision({
-    required this.id,
-    required this.chapterId,
-    required this.bodySnapshot,
-    required this.wordCount,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String chapterId;
-  final String bodySnapshot;
-  final int wordCount;
-  final DateTime createdAt;
-
-  factory ChapterRevision.fromMap(Map<String, Object?> map) => ChapterRevision(
-        id: map['id']! as String,
-        chapterId: map['chapter_id']! as String,
-        bodySnapshot: map['body_snapshot']! as String,
-        wordCount: map['word_count']! as int,
-        createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at']! as int),
-      );
-
-  Future<Map<String, Object?>> getReaderPreferences(String projectId) async {
+  }  Future<Map<String, Object?>> getReaderPreferences(String projectId) async {
     final db = await _database.database;
     final keys = [
       'reader_page_size_$projectId',
@@ -527,5 +501,31 @@ class ChapterRevision {
     }
     await batch.commit(noResult: true);
   }
+}
+
+class ChapterRevision {
+  const ChapterRevision({
+    required this.id,
+    required this.chapterId,
+    required this.bodySnapshot,
+    required this.wordCount,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String chapterId;
+  final String bodySnapshot;
+  final int wordCount;
+  final DateTime createdAt;
+
+  factory ChapterRevision.fromMap(Map<String, Object?> map) => ChapterRevision(
+        id: map['id']! as String,
+        chapterId: map['chapter_id']! as String,
+        bodySnapshot: map['body_snapshot']! as String,
+        wordCount: map['word_count']! as int,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at']! as int),
+      );
+
+
 
 }
