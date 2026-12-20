@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -45,7 +46,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['pdf'],
-        withData: true,
+        withData: false,
         allowMultiple: false,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
