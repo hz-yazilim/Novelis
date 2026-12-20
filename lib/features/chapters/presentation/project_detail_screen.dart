@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:archive/archive.dart';
 import 'package:docx_creator/docx_creator.dart';
 import 'package:file_picker/file_picker.dart';
@@ -611,9 +610,6 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       );
 
       final encoded = ZipEncoder().encode(archive, level: 0);
-      if (encoded == null) {
-        throw StateError('EPUB dosyası oluşturulamadı.');
-      }
       await _shareBytes(
         bytes: encoded,
         extension: 'epub',
