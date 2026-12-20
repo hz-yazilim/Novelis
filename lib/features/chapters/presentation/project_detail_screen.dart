@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:archive/archive.dart';
 import 'package:docx_creator/docx_creator.dart';
-import 'package:epubx/epubx.dart' as epubx;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' show parse;
@@ -58,17 +57,91 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     return trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
   }
 
-  String _extractEpubChapters(List<epubx.EpubChapter>? chapters) {
-    if (chapters == null || chapters.isEmpty) return '';
+  String _extractEpubText(List<int> bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final containerFile = archive.findFile('META-INF/container.xml');
+    if (containerFile == null) {
+      throw const FormatException('EPUB içindekiler dosyası bulunamadı.');
+    }
+    final containerXml = XmlDocument.parse(
+      utf8.decode(containerFile.content as List<int>, allowMalformed: false),
+    );
+    final rootfile = containerXml.findAllElements('rootfile').firstOrNull;
+    final packagePath = rootfile?.getAttribute('full-path');
+    if (packagePath == null || packagePath.isEmpty) {
+      throw const FormatException('EPUB kitap paketi yolu okunamadı.');
+    }
+    final packageFile = archive.findFile(packagePath);
+    if (packageFile == null) {
+      throw const FormatException('EPUB kitap içeriği bulunamadı.');
+    }
+    final packageXml = XmlDocument.parse(
+      utf8.decode(packageFile.content as List<int>, allowMalformed: false),
+    );
+    final manifest = <String, String>{};
+    for (final item in packageXml.findAllElements('item')) {
+      final id = item.getAttribute('id');
+      final href = item.getAttribute('href');
+      final mediaType = item.getAttribute('media-type') ?? '';
+      if (id != null &&
+          href != null &&
+          (mediaType.contains('xhtml') || href.toLowerCase().endsWith('.html'))) {
+        manifest[id] = href;
+      }
+    }
+
+    String resolvePath(String base, String relative) {
+      final decoded = Uri.decodeComponent(relative.split('#').first.split('?').first);
+      final segments = <String>[];
+      for (final segment in ('$base$decoded').split('/')) {
+        if (segment.isEmpty || segment == '.') continue;
+        if (segment == '..') {
+          if (segments.isNotEmpty) segments.removeLast();
+        } else {
+          segments.add(segment);
+        }
+      }
+      return segments.join('/');
+    }
+
+    final packageDirectory = packagePath.contains('/')
+        ? packagePath.substring(0, packagePath.lastIndexOf('/') + 1)
+        : '';
+    final spineIds = packageXml
+        .findAllElements('itemref')
+        .map((item) => item.getAttribute('idref'))
+        .whereType<String>();
     final parts = <String>[];
-    for (final chapter in chapters) {
-      final title = chapter.Title ?? '';
-      final htmlBody = chapter.HtmlContent ?? '';
-      final textBody = parse(htmlBody).body?.text ?? '';
-      if (title.trim().isNotEmpty) parts.add(title.trim());
-      if (textBody.trim().isNotEmpty) parts.add(textBody.trim());
-      final nested = _extractEpubChapters(chapter.SubChapters);
-      if (nested.isNotEmpty) parts.add(nested);
+    for (final id in spineIds) {
+      final href = manifest[id];
+      if (href == null) continue;
+      final contentFile = archive.findFile(resolvePath(packageDirectory, href));
+      if (contentFile == null) continue;
+      final html = utf8.decode(
+        contentFile.content as List<int>,
+        allowMalformed: true,
+      );
+      final normalizedHtml = html
+          .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+          .replaceAll(
+            RegExp(
+              r'</(p|div|h[1-6]|li|blockquote|section|article)\s*>',
+              caseSensitive: false,
+            ),
+            '\n\n',
+          );
+      final parsed = parse(normalizedHtml);
+      final title = (parsed.querySelector('title')?.text ??
+              parsed.querySelector('h1')?.text ??
+              parsed.querySelector('h2')?.text ??
+              '')
+          .trim();
+      final text = (parsed.body?.text ?? '').trim();
+      if (title.isNotEmpty) parts.add(title);
+      if (text.isNotEmpty && text != title) parts.add(text);
+    }
+    if (parts.isEmpty) {
+      throw const FormatException('EPUB içinde aktarılabilir bölüm metni bulunamadı.');
     }
     return parts.join('\n\n');
   }
@@ -159,8 +232,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           if (bytes == null || bytes.isEmpty) {
             throw const FormatException('EPUB dosyasının içeriği okunamadı.');
           }
-          final book = await epubx.EpubReader.readBook(bytes);
-          body = _extractEpubChapters(book.Chapters);
+          body = _extractEpubText(bytes);
           break;
         case 'txt':
         case 'md':
