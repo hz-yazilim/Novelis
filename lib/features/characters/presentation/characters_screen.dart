@@ -16,6 +16,7 @@ class _CharactersScreenState extends State<CharactersScreen> {
   final _repository = CharacterRepository();
   late Future<List<StoryCharacter>> _charactersFuture;
   late Future<List<CharacterRelationship>> _relationshipsFuture;
+  String _query = '';
 
   @override
   void initState() {
@@ -173,8 +174,9 @@ class _CharactersScreenState extends State<CharactersScreen> {
   }
 
   Future<void> _showRelationshipDialog(
-    List<StoryCharacter> characters,
-  ) async {
+    List<StoryCharacter> characters, {
+    CharacterRelationship? relationship,
+  }) async {
     if (characters.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('İlişki eklemek için en az iki karakter oluştur.')),
@@ -182,16 +184,16 @@ class _CharactersScreenState extends State<CharactersScreen> {
       return;
     }
 
-    String fromId = characters.first.id;
-    String toId = characters[1].id;
-    final type = TextEditingController();
-    final description = TextEditingController();
+    String fromId = relationship?.fromCharacterId ?? characters.first.id;
+    String toId = relationship?.toCharacterId ?? characters[1].id;
+    final type = TextEditingController(text: relationship?.relationshipType ?? '');
+    final description = TextEditingController(text: relationship?.description ?? '');
 
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Karakter ilişkisi'),
+          title: Text(relationship == null ? 'Karakter ilişkisi ekle' : 'Karakter ilişkisini düzenle'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -272,6 +274,7 @@ class _CharactersScreenState extends State<CharactersScreen> {
     if (saved == true) {
       try {
         await _repository.saveRelationship(
+          relationshipId: relationship?.id,
           projectId: widget.projectId,
           fromCharacterId: fromId,
           toCharacterId: toId,
@@ -377,7 +380,21 @@ class _CharactersScreenState extends State<CharactersScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  for (final character in characters)
+                  TextField(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'Karakter, rol veya özellik ara',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final character in characters.where((character) {
+                    final query = _query.trim().toLowerCase();
+                    if (query.isEmpty) return true;
+                    return [character.name, character.role, character.description, character.traits, character.backstory]
+                        .any((value) => value.toLowerCase().contains(query));
+                  }))
                     Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ExpansionTile(
@@ -423,6 +440,15 @@ class _CharactersScreenState extends State<CharactersScreen> {
                         ],
                       ),
                     ),
+                  if (!characters.any((character) {
+                    final query = _query.trim().toLowerCase();
+                    return query.isEmpty || [character.name, character.role, character.description, character.traits, character.backstory]
+                        .any((value) => value.toLowerCase().contains(query));
+                  }))
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 18),
+                      child: Text('Aramana uygun karakter bulunamadı.'),
+                    ),
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -458,10 +484,23 @@ class _CharactersScreenState extends State<CharactersScreen> {
                           subtitle: relationship.description.isEmpty
                               ? null
                               : Text(relationship.description),
-                          trailing: IconButton(
-                            tooltip: 'İlişkiyi sil',
-                            onPressed: () => _deleteRelationship(relationship),
-                            icon: const Icon(Icons.close_rounded),
+                          trailing: Wrap(
+                            spacing: 0,
+                            children: [
+                              IconButton(
+                                tooltip: 'İlişkiyi düzenle',
+                                onPressed: () => _showRelationshipDialog(
+                                  characters,
+                                  relationship: relationship,
+                                ),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
+                                tooltip: 'İlişkiyi sil',
+                                onPressed: () => _deleteRelationship(relationship),
+                                icon: const Icon(Icons.delete_outline_rounded),
+                              ),
+                            ],
                           ),
                         ),
                       ),
