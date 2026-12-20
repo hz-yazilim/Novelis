@@ -152,7 +152,7 @@ class _PagedReaderScreenState extends State<PagedReaderScreen> {
 
   void _goTo(int index, int total) {
     if (total == 0) return;
-    final next = index.clamp(0, total - 1);
+    final next = index.clamp(0, total - 1).toInt();
     if (next == _pageIndex) return;
     setState(() => _pageIndex = next);
     _savePreferences();
@@ -316,7 +316,7 @@ class _PagedReaderScreenState extends State<PagedReaderScreen> {
           if (pages.isEmpty) {
             return const Center(child: Text('Okunacak metin bulunamadı.'));
           }
-          final current = _pageIndex.clamp(0, pages.length - 1);
+          final current = _pageIndex.clamp(0, pages.length - 1).toInt();
           final page = pages[current];
           final dark = _paperTheme == ReaderPaperTheme.dark;
           final paperColor = dark
