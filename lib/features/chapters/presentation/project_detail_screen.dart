@@ -405,6 +405,39 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     }
   }
 
+  Future<void> _exportBookAsPdf() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final chapters = await _loadExportableChapters();
+      final builder = docx()..h1(widget.project.title);
+      for (final chapter in chapters) {
+        builder.h2(chapter.title);
+        final paragraphs = chapter.body
+            .replaceAll('\r\n', '\n')
+            .split(RegExp(r'\n\s*\n'));
+        for (final paragraph in paragraphs) {
+          if (paragraph.trim().isNotEmpty) builder.p(paragraph.trim());
+        }
+      }
+      final document = builder.build();
+      final bytes = await PdfExporter().exportToBytes(document);
+      await _shareBytes(
+        bytes: bytes,
+        extension: 'pdf',
+        mimeType: 'application/pdf',
+        title: 'Novelis kitabını PDF aktar',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF dışa aktarılamadı: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
   Future<void> _exportBookAsEpub() async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
@@ -695,6 +728,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               if (value == 'txt') _exportBook(markdown: false);
               if (value == 'md') _exportBook(markdown: true);
               if (value == 'docx') _exportBookAsDocx();
+              if (value == 'pdf') _exportBookAsPdf();
               if (value == 'epub') _exportBookAsEpub();
             },
             itemBuilder: (context) => [
@@ -732,6 +766,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.article_outlined),
                   title: Text('Kitabın tamamını Word (DOCX) aktar'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'pdf',
+                enabled: !_isExporting,
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.picture_as_pdf_outlined),
+                  title: Text('Kitabın tamamını PDF aktar'),
                 ),
               ),
               PopupMenuItem(
