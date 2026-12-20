@@ -25,7 +25,7 @@ Flutter Android host kaynakları `android/` altında eklendi. İlk yerel kurulum
 - 850 ms debounce ile otomatik kayıt
 - Kelime ve karakter sayacı
 - Sürüm geçmişi ve yazar onayıyla sürüm geri yükleme
-- TXT / Markdown / DOCX / metin tabanlı PDF / EPUB belgelerini mevcut projeye düzenlenebilir yeni bölüm olarak içe aktarma; içe aktarılan metin doğrudan editörde açılır. PDF dosyaları mümkün olduğunda dosya yolundan açılır; taranmış PDF için OCR henüz yoktur.
+- Ana ekrandan PDF seçerek yeni kitap oluşturma veya mevcut projeye TXT / Markdown / DOCX / metin tabanlı PDF / EPUB belgesi ekleme; içe aktarılan metin doğrudan düzenleyicide açılır. PDF dosyaları mümkün olduğunda dosya yolundan açılır; taranmış PDF için OCR henüz yoktur.
 - Tek bölümü TXT veya Markdown olarak dışa aktarma
 - Kitabın tamamını TXT, Markdown, DOCX, PDF veya EPUB olarak dışa aktarma
 - Editörde tüm eşleşmeleri bulma ve değiştirme
