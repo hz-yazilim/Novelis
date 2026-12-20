@@ -525,7 +525,4 @@ class ChapterRevision {
         wordCount: map['word_count']! as int,
         createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at']! as int),
       );
-
-
-
 }
