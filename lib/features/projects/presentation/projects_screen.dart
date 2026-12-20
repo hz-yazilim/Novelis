@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -146,7 +145,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       if (confirmed != true) return;
 
       final project = await _repository.createProject(
-        title: titleController!.text,
+        title: titleController.text,
         description: 'PDF belgesinden içe aktarıldı.',
         type: projectType,
       );
@@ -433,6 +432,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
         ),
         actions: [
+          IconButton(
+            tooltip: 'PDF dosyasından kitap oluştur',
+            onPressed: _isImportingPdf ? null : _createProjectFromPdf,
+            icon: _isImportingPdf
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined),
+          ),
           IconButton(
             tooltip: 'Arşiv',
             onPressed: () async {
