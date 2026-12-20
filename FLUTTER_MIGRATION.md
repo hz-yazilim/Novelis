@@ -57,11 +57,11 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 - Android Flutter host klasörünün yerel Flutter SDK ile açılması; Gradle Wrapper dosyalarının tamamlanması ve paket kimliği/izinlerinin doğrulanması
 - Kalıcı silme için açık onay ve güvenli saklama süresi politikası
 - Kaynak belgelerinin PDF/DOCX içe aktarımı, metin çıkarımı ve kaynaklı alıntı yönetimi
-- Kurgu karakterleri, ilişkileri, mekân/evren notları ve olay zaman çizelgesi
-- Kurgu dışı kaynakça, belge kaynakları ve bölüm taslakları
+- Karakter kartlarında ayrı görünüş/motivasyon/hedef/çatışma alanları ve karakter ilişkileri grafiği
+- Evren notlarında bağlantılı mekân/kurum/nesne kayıtları ve olayların karakterlerle ilişkilendirilmesi
 - Supabase Auth/Postgres/Storage ve RLS ile isteğe bağlı bulut senkronizasyonu
 - Güvenli backend üzerinden AI önerileri; kabul/ret ve metin farkı gösterimi
-- PDF/EPUB/DOCX içe aktarma ve PDF/EPUB/DOCX dışa aktarma
+- Taranmış PDF belgeleri için cihaz üzerinde OCR ve PDF sayfa düzenini koruyan ayrı arşivleme akışı
 
 ## Belge aktarımı
 
