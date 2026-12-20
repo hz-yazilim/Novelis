@@ -65,11 +65,11 @@ Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosy
 
 ## Belge aktarımı
 
-- TXT ve Markdown dosyaları UTF-8 doğrulamasıyla bölüm olarak içe aktarılır.
-- DOCX içindeki metin paragrafları ve metin tabanlı PDF içeriği bölüm olarak içe aktarılır; taranmış/görüntü tabanlı PDF için OCR henüz yoktur.
+- TXT ve Markdown dosyaları UTF-8 doğrulamasıyla bölüm olarak içe aktarılır; içe aktarma sonrası bölüm editörü açılır.
+- DOCX içindeki metin paragrafları ve metin tabanlı PDF içeriği bölüm olarak içe aktarılır; PDF dosyası seçildikten sonra metin editörde düzenlenebilir. Taranmış/görüntü tabanlı PDF için OCR henüz yoktur.
 - EPUB içindeki bölüm başlıkları ve HTML gövde metinleri yeni bölüm olarak aktarılır; görseller ve gelişmiş düzen korunmaz.
-- İçe aktarma 8 MB ile sınırlandırılır ve mevcut bölümlerin üzerine yazmaz.
-- Tek bölüm TXT/Markdown; kitabın tamamı TXT/Markdown/DOCX/PDF/EPUB olarak sistem paylaşım menüsüne gönderilebilir.
+- İçe aktarma mevcut bölümlerin üzerine yazmaz; içe aktarılan belge yeni bölüm olarak kaydedilir ve editörde açılır. PDF dosyaları mümkün olduğunda dosya yolundan açılır; taranmış PDF için OCR henüz desteklenmez.
+- Tek bölüm TXT/Markdown; kitabın tamamı TXT/Markdown/DOCX/EPUB olarak sistem paylaşım menüsüne gönderilebilir.
 - Editörde Bul ve Değiştir tüm eşleşmeleri değiştirir; otomatik kayıt mevcut kuyruk üzerinden sürer.
 
 ## Doğrulama notu
