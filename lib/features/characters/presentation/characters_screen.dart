@@ -66,7 +66,8 @@ class _CharactersScreenState extends State<CharactersScreen> {
                   controller: description,
                   maxLines: 3,
                   decoration: const InputDecoration(
-                    labelText: 'Genel tanım',
+                    labelText: 'Görünüş ve kimlik',
+                    hintText: 'Yaş, görünüş, köken, meslek, ayırt edici detaylar…',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -75,7 +76,8 @@ class _CharactersScreenState extends State<CharactersScreen> {
                   controller: traits,
                   maxLines: 3,
                   decoration: const InputDecoration(
-                    labelText: 'Kişilik ve ayırt edici özellikler',
+                    labelText: 'Kişilik, değerler ve kusurlar',
+                    hintText: 'Güçlü yönler, zayıflıklar, korkular, alışkanlıklar…',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -84,7 +86,8 @@ class _CharactersScreenState extends State<CharactersScreen> {
                   controller: backstory,
                   maxLines: 4,
                   decoration: const InputDecoration(
-                    labelText: 'Geçmiş hikâyesi',
+                    labelText: 'Geçmiş, motivasyon ve karakter gelişimi',
+                    hintText: 'Geçmiş olaylar, hedef, motivasyon, sırlar, iç çatışma ve dönüşüm…',
                     alignLabelWithHint: true,
                   ),
                 ),
