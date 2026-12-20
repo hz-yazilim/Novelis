@@ -262,42 +262,51 @@ class _WorldNotesTabState extends State<_WorldNotesTab> {
               ),
               Expanded(
                 child: filteredNotes.isEmpty
-                    ? const Center(child: Text('Bu filtreyle eşleşen evren bilgisi bulunamadı.'))
+                    ? const Center(
+                        child: Text('Bu filtreyle eşleşen evren bilgisi bulunamadı.'),
+                      )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                         itemCount: filteredNotes.length,
                         itemBuilder: (context, index) {
                           final note = filteredNotes[index];
                           return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  title: Text(
-                    note.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      '${note.category.label} · ${note.content}',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  onTap: () => _editNote(note: note),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') _editNote(note: note);
-                      if (value == 'delete') _deleteNote(note);
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-                      PopupMenuItem(value: 'delete', child: Text('Sil')),
-                    ],
-                  ),
-                ),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              title: Text(
+                                note.title,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Text(
+                                  note.category.label + ' · ' + note.content,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onTap: () => _editNote(note: note),
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  if (value == 'edit') _editNote(note: note);
+                                  if (value == 'delete') _deleteNote(note);
+                                },
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Düzenle'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Sil'),
+                                  ),
+                                ],
+                              ),
+                            ),
                           );
                         },
                       ),
+              ),
             ],
           );
         },
@@ -495,11 +504,12 @@ class _TimelineTabState extends State<_TimelineTab> {
             );
           }
           final query = _query.trim().toLowerCase();
-          final visibleEvents = events.where((event) =>
-              query.isEmpty ||
-              event.title.toLowerCase().contains(query) ||
-              event.storyDate.toLowerCase().contains(query) ||
-              event.description.toLowerCase().contains(query)).toList(growable: false);
+          final visibleEvents = events.where((event) {
+            return query.isEmpty ||
+                event.title.toLowerCase().contains(query) ||
+                event.storyDate.toLowerCase().contains(query) ||
+                event.description.toLowerCase().contains(query);
+          }).toList(growable: false);
           return Column(
             children: [
               Padding(
@@ -517,54 +527,69 @@ class _TimelineTabState extends State<_TimelineTab> {
                 child: visibleEvents.isEmpty
                     ? const Center(child: Text('Aramana uygun olay bulunamadı.'))
                     : ReorderableListView.builder(
-            buildDefaultDragHandles: query.isEmpty,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-            itemCount: visibleEvents.length,
-            onReorder: (oldIndex, newIndex) {
-              if (query.isEmpty) _reorder(events, oldIndex, newIndex);
-            },
-            itemBuilder: (context, index) {
-              final event = visibleEvents[index];
-              return Card(
-                key: ValueKey(event.id),
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: const Color(0xFFF1E8D8),
-                    child: Text(
-                      '${index + 1}',
-                      style: const TextStyle(color: Color(0xFF8B6D3F)),
-                    ),
-                  ),
-                  title: Text(
-                    event.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      [
-                        if (event.storyDate.trim().isNotEmpty) event.storyDate,
-                        if (event.description.trim().isNotEmpty)
-                          event.description,
-                      ].join(' · '),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  onTap: () => _editEvent(event: event),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') _editEvent(event: event);
-                      if (value == 'delete') _deleteEvent(event);
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-                      PopupMenuItem(value: 'delete', child: Text('Sil')),
-                    ],
-                  ),
-                ),
-                    ),
+                        buildDefaultDragHandles: query.isEmpty,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                        itemCount: visibleEvents.length,
+                        onReorder: (oldIndex, newIndex) {
+                          if (query.isEmpty) {
+                            _reorder(events, oldIndex, newIndex);
+                          }
+                        },
+                        itemBuilder: (context, index) {
+                          final event = visibleEvents[index];
+                          return Card(
+                            key: ValueKey(event.id),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: const Color(0xFFF1E8D8),
+                                child: Text(
+                                  (index + 1).toString(),
+                                  style: const TextStyle(
+                                    color: Color(0xFF8B6D3F),
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                event.title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Text(
+                                  [
+                                    if (event.storyDate.trim().isNotEmpty)
+                                      event.storyDate,
+                                    if (event.description.trim().isNotEmpty)
+                                      event.description,
+                                  ].join(' · '),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onTap: () => _editEvent(event: event),
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  if (value == 'edit') _editEvent(event: event);
+                                  if (value == 'delete') _deleteEvent(event);
+                                },
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Düzenle'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Sil'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           );
