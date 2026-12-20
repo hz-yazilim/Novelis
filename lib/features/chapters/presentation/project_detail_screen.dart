@@ -146,47 +146,49 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       if (!mounted || result == null || result.files.isEmpty) return;
 
       final file = result.files.single;
-      const maxBytes = 8 * 1024 * 1024;
-      if (file.size > maxBytes) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Dosya en fazla 8 MB olabilir.')),
-        );
-        return;
-      }
-      final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty) {
-        throw const FormatException('Dosya içeriği okunamadı.');
-      }
-
       final extension = file.name.split('.').last.toLowerCase();
+      final bytes = file.bytes;
       late final String body;
       switch (extension) {
         case 'epub':
+          if (bytes == null || bytes.isEmpty) {
+            throw const FormatException('EPUB dosyasının içeriği okunamadı.');
+          }
           final book = await epubx.EpubReader.readBook(bytes);
           body = _extractEpubChapters(book.Chapters);
           break;
         case 'txt':
         case 'md':
+          if (bytes == null || bytes.isEmpty) {
+            throw const FormatException('Metin dosyasının içeriği okunamadı.');
+          }
           body = utf8.decode(bytes, allowMalformed: false);
           break;
         case 'docx':
+          if (bytes == null || bytes.isEmpty) {
+            throw const FormatException('Word dosyasının içeriği okunamadı.');
+          }
           body = _extractDocxText(bytes);
           break;
         case 'pdf':
-          final document = await PdfDocument.openData(Uint8List.fromList(bytes));
+          final document = file.path != null
+              ? await PdfDocument.openFile(file.path!)
+              : bytes != null && bytes.isNotEmpty
+                  ? await PdfDocument.openData(Uint8List.fromList(bytes))
+                  : throw const FormatException('PDF dosyası açılamadı.');
           try {
             final pages = <String>[];
             for (final page in document.pages) {
               final pageText = (await page.loadText()).fullText.trim();
               if (pageText.isNotEmpty) pages.add(pageText);
             }
-            body = pages.join('\n\n');
+            body = pages.join('\\n\\n');
           } finally {
             await document.dispose();
           }
           if (body.trim().isEmpty) {
             throw const FormatException(
-              'PDF içinde seçilebilir metin bulunamadı. Bu taranmış dosya için OCR henüz desteklenmiyor.',
+              'Bu PDF taranmış görüntülerden oluşuyor veya seçilebilir metin içermiyor. Görüntü tabanlı PDF için OCR gerekir.',
             );
           }
           break;
@@ -264,8 +266,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         }
         setState(_reload);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"${chapter.title}" yeni bölüm olarak eklendi.')),
+          const SnackBar(content: Text('Belge düzenlenebilir bölüm olarak içe aktarıldı.')),
         );
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChapterEditorScreen(chapter: chapter),
+          ),
+        );
+        if (mounted) setState(_reload);
       }
       titleController.dispose();
     } on FormatException catch (error) {
