@@ -965,6 +965,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       icon: const Icon(Icons.add_rounded),
                       label: const Text('İlk bölümü oluştur'),
                     ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _importTextFile,
+                      icon: const Icon(Icons.file_open_rounded),
+                      label: const Text('Cihazdan dosya içe aktar'),
+                    ),
                   ],
                 ),
               ),
@@ -972,6 +978,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           }
           return Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _importTextFile,
+                    icon: const Icon(Icons.file_open_rounded),
+                    label: const Text('Dosyadan içe aktar (PDF / Word / EPUB / TXT)'),
+                  ),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: SizedBox(
