@@ -79,12 +79,13 @@ fun ProjectsScreen(
 ) {
     val projects by repository.observeActiveProjects().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val pdfPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             runCatching {
-                androidx.compose.ui.platform.LocalContext.current.contentResolver
+                context.contentResolver
                     .takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             onOpenPdf(uri)
