@@ -521,7 +521,16 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   'Fikirlerini düzenle, bölümlerini yaz ve kitabını adım adım tamamla.',
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isImportingPdf ? null : _createProjectFromPdf,
+                    icon: const Icon(Icons.picture_as_pdf_rounded),
+                    label: const Text('PDF dosyasından kitap oluştur'),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 for (final project in projects)
                   TweenAnimationBuilder<double>(
                     key: ValueKey(project.id),
