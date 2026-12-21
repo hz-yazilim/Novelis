@@ -854,28 +854,37 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
           ),
           title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
-            IconButton(
-              tooltip: 'Yazı alanı görünümü',
-              onPressed: _showAppearanceSettings,
-              icon: const Icon(Icons.palette_outlined),
-            ),
-            IconButton(
-              tooltip: 'Odak modu',
-              onPressed: () => setState(() => _focusMode = true),
-              icon: const Icon(Icons.center_focus_strong),
-            ),
             PopupMenuButton<String>(
-              tooltip: 'Dışa aktar',
+              tooltip: 'Editör seçenekleri',
               enabled: !_isSaving,
               onSelected: (value) {
+                if (value == 'appearance') _showAppearanceSettings();
+                if (value == 'focus') setState(() => _focusMode = true);
                 if (value == 'txt') _exportChapter(markdown: false);
                 if (value == 'md') _exportChapter(markdown: true);
               },
               itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'appearance',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.palette_outlined),
+                    title: Text('Yazı alanı görünümü'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'focus',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.center_focus_strong),
+                    title: Text('Odak modu'),
+                  ),
+                ),
+                PopupMenuDivider(),
                 PopupMenuItem(value: 'txt', child: Text('TXT olarak dışa aktar')),
                 PopupMenuItem(value: 'md', child: Text('Markdown olarak dışa aktar')),
               ],
-              icon: const Icon(Icons.ios_share_rounded),
+              icon: const Icon(Icons.more_vert_rounded),
             ),
             IconButton(
               tooltip: 'Bul ve değiştir',
