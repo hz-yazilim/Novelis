@@ -3,6 +3,7 @@ package com.hzyazilim.novelis.ui.navigation
 import android.net.Uri
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -12,6 +13,7 @@ import androidx.navigation.navArgument
 import com.hzyazilim.novelis.domain.repository.NovelisRepository
 import com.hzyazilim.novelis.ui.screens.ArchivedProjectsScreen
 import com.hzyazilim.novelis.ui.screens.ChapterEditorScreen
+import com.hzyazilim.novelis.ui.screens.ChapterReaderScreen
 import com.hzyazilim.novelis.ui.screens.CharactersScreen
 import com.hzyazilim.novelis.ui.screens.DeletedProjectsScreen
 import com.hzyazilim.novelis.ui.screens.ProjectDetailScreen
@@ -107,12 +109,26 @@ fun NovelisNavHost(
                 },
                 onNavigateSources = { pId ->
                     navController.navigate("sources/$pId")
-                }
+                },
+                onOpenPdf = { uri ->
+                    navController.currentBackStackEntry?.savedStateHandle?.set("selected_pdf_uri", uri.toString())
+                    navController.navigate("pdf_viewer")
+                },
+                onReadChapter = { chId -> navController.navigate("chapter_reader/$chId") }
             )
         }
 
         composable(
-            route = "chapter_editor/{chapterId}",
+            route = "chapter_reader/{chapterId}",
+            arguments = listOf(navArgument("chapterId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val chapterId = backStackEntry.arguments?.getString("chapterId") ?: return@composable
+            val chapter by repository.observeChapter(chapterId).collectAsState(initial = null)
+            chapter?.let { ChapterReaderScreen(chapter = it, onBack = { navController.popBackStack() }) }
+        }
+
+        composable(
+            route = "chapter_editor/{chapterId}"
             arguments = listOf(navArgument("chapterId") { type = NavType.StringType })
         ) { backStackEntry ->
             val chapterId = backStackEntry.arguments?.getString("chapterId") ?: return@composable
