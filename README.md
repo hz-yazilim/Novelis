@@ -10,7 +10,7 @@ Novelis, kurgu ve kurgu dışı yazarları için geliştirilen Flutter tabanlı,
 - İleride Supabase senkronizasyonu ve güvenli AI backend entegrasyonu
 
 ## Android Studio ile APK/AAB
-**Tek uygulama kaynağı Flutter'dır.** Android Studio'da depo kök klasörünü (içinde `pubspec.yaml` bulunan Novelis klasörü) aç; `android/` alt klasörünü veya `legacy-kotlin/` klasörünü ayrı proje olarak açma. Kök dizindeki eski Kotlin/Compose Gradle projesi kaldırıldı; eski kaynaklar yalnızca referans arşivi olarak `legacy-kotlin/` altında tutulur ve uygulamanın derlemesine katılmaz.
+**Tek uygulama kaynağı Flutter'dır.** Android Studio'da depo kök klasörünü (içinde `pubspec.yaml` bulunan Novelis klasörü) aç. `android/` klasörü Flutter uygulamasının Android host/modülüdür; tek başına proje kökü değildir. Eski Kotlin/Compose uygulaması kaldırılmıştır.
 
 İlk kurulumda depo kökünde `flutter create --platforms=android --project-name novelis --org com.hzyazilim .` ve ardından `flutter pub get` çalıştır. Android Studio'da Flutter ve Dart eklentileri kurulu olmalı. APK için `flutter build apk --release`, AAB için `flutter build appbundle --release` komutlarını kullan. Ayrıntılı adımlar için [FLUTTER_MIGRATION.md](FLUTTER_MIGRATION.md) dosyasına bak.
 
