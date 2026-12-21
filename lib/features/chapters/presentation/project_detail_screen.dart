@@ -9,7 +9,6 @@ import 'package:docx_creator/docx_creator.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' show parse;
-import 'package:pdfrx/pdfrx.dart' as pdfx;
 import 'package:share_plus/share_plus.dart';
 import 'package:xml/xml.dart';
 
