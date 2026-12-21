@@ -38,6 +38,10 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
   bool _isSaving = false;
   bool _isLeaving = false;
   int _wordGoal = 1000;
+  String _editorTheme = 'paper';
+  double _fontSize = 18;
+  double _lineHeight = 1.8;
+  bool _focusMode = false;
   final _undoHistory = ListQueue<String>();
   final _redoHistory = <String>[];
   bool _applyingHistory = false;
@@ -52,6 +56,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
     _controller = TextEditingController(text: widget.chapter.body)
       ..addListener(_onTextChanged);
     _loadWordGoal();
+    _loadEditorPreferences();
   }
 
   Future<void> _loadWordGoal() async {
@@ -60,6 +65,107 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
       if (mounted) setState(() => _wordGoal = goal);
     } catch (_) {
       // Editing should remain available if optional local metadata is missing.
+    }
+  }
+
+  Future<void> _loadEditorPreferences() async {
+    try {
+      final preferences = await _repository.getEditorPreferences(widget.chapter.id);
+      if (!mounted) return;
+      setState(() {
+        _editorTheme = preferences['theme'] as String;
+        _fontSize = (preferences['font_size'] as num).toDouble();
+        _lineHeight = (preferences['line_height'] as num).toDouble();
+      });
+    } catch (_) {
+      // Keep the editor usable with default appearance settings.
+    }
+  }
+
+  Color get _editorBackground => switch (_editorTheme) {
+        'dark' => const Color(0xFF191816),
+        'sepia' => const Color(0xFFF0E4CE),
+        _ => const Color(0xFFFFFEFB),
+      };
+
+  Color get _editorForeground => _editorTheme == 'dark'
+      ? const Color(0xFFF2EEE6)
+      : const Color(0xFF25231F);
+
+  Future<void> _showAppearanceSettings() async {
+    var theme = _editorTheme;
+    var fontSize = _fontSize;
+    var lineHeight = _lineHeight;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Yazı alanı görünümü'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Sayfa teması'),
+                const SizedBox(height: 8),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'paper', label: Text('Kâğıt')),
+                    ButtonSegment(value: 'sepia', label: Text('Roman')),
+                    ButtonSegment(value: 'dark', label: Text('Koyu')),
+                  ],
+                  selected: {theme},
+                  onSelectionChanged: (values) => setDialogState(() => theme = values.first),
+                ),
+                const SizedBox(height: 20),
+                Text('Yazı boyutu: ${fontSize.round()}'),
+                Slider(
+                  value: fontSize,
+                  min: 14,
+                  max: 30,
+                  divisions: 16,
+                  label: fontSize.round().toString(),
+                  onChanged: (value) => setDialogState(() => fontSize = value),
+                ),
+                Text('Satır aralığı: ${lineHeight.toStringAsFixed(1)}'),
+                Slider(
+                  value: lineHeight,
+                  min: 1.2,
+                  max: 2.4,
+                  divisions: 12,
+                  label: lineHeight.toStringAsFixed(1),
+                  onChanged: (value) => setDialogState(() => lineHeight = value),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Vazgeç')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Kaydet')),
+          ],
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    try {
+      await _repository.saveEditorPreferences(
+        chapterId: widget.chapter.id,
+        theme: theme,
+        fontSize: fontSize,
+        lineHeight: lineHeight,
+      );
+      if (!mounted) return;
+      setState(() {
+        _editorTheme = theme;
+        _fontSize = fontSize;
+        _lineHeight = lineHeight;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(content: Text('Görünüm ayarları kaydedilemedi: $error')),
+      );
     }
   }
 
@@ -730,7 +836,17 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
         if (!didPop) _leaveEditor();
       },
       child: Scaffold(
-        appBar: AppBar(
+        backgroundColor: _editorBackground,
+        floatingActionButton: _focusMode
+            ? FloatingActionButton.small(
+                onPressed: () => setState(() => _focusMode = false),
+                tooltip: 'Odak modundan çık',
+                child: const Icon(Icons.center_focus_strong),
+              )
+            : null,
+        appBar: _focusMode ? null : AppBar(
+          backgroundColor: _editorBackground,
+          foregroundColor: _editorForeground,
           leading: IconButton(
             tooltip: 'Geri',
             onPressed: _leaveEditor,
@@ -738,6 +854,16 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
           ),
           title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
+            IconButton(
+              tooltip: 'Yazı alanı görünümü',
+              onPressed: _showAppearanceSettings,
+              icon: const Icon(Icons.palette_outlined),
+            ),
+            IconButton(
+              tooltip: 'Odak modu',
+              onPressed: () => setState(() => _focusMode = true),
+              icon: const Icon(Icons.center_focus_strong),
+            ),
             PopupMenuButton<String>(
               tooltip: 'Dışa aktar',
               enabled: !_isSaving,
@@ -797,6 +923,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
         ),
         body: Column(
           children: [
+            if (!_focusMode) ...[
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
@@ -868,6 +995,7 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
               ),
             ),
             const Divider(height: 1),
+            ],
             Expanded(
               child: TextField(
                 controller: _controller,
@@ -877,15 +1005,17 @@ class _ChapterEditorScreenState extends State<ChapterEditorScreen>
                 textAlignVertical: TextAlignVertical.top,
                 keyboardType: TextInputType.multiline,
                 textCapitalization: TextCapitalization.sentences,
-                style: const TextStyle(
-                  fontSize: 17,
-                  height: 1.75,
-                  color: Color(0xFF25231F),
+                style: TextStyle(
+                  fontSize: _fontSize,
+                  height: _lineHeight,
+                  color: _editorForeground,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Yazmaya başla…',
-                  contentPadding: EdgeInsets.fromLTRB(24, 24, 24, 40),
+                  hintStyle: TextStyle(color: _editorForeground.withValues(alpha: 0.55)),
+                  contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
                   filled: false,
+                  border: InputBorder.none,
                 ),
               ),
             ),
