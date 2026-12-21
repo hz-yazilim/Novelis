@@ -22,6 +22,24 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
   final PdfViewerController _pdfController = PdfViewerController();
   int _currentPage = 1;
 
+  @override
+  void initState() {
+    super.initState();
+    _pdfController.addListener(_syncCurrentPage);
+  }
+
+  void _syncCurrentPage() {
+    final page = _pdfController.pageNumber;
+    if (!mounted || page == null || page == _currentPage) return;
+    setState(() => _currentPage = page);
+  }
+
+  @override
+  void dispose() {
+    _pdfController.removeListener(_syncCurrentPage);
+    super.dispose();
+  }
+
   Future<void> _openEditor() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -32,7 +50,7 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
 
   Future<void> _goToPage(int page) async {
     if (!_pdfController.isReady) return;
-    final target = page.clamp(1, _pdfController.pageCount);
+    final target = page.clamp(1, _pdfController.pageCount).toInt();
     await _pdfController.goToPage(pageNumber: target);
     if (mounted) setState(() => _currentPage = target);
   }
@@ -40,7 +58,7 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
   @override
   Widget build(BuildContext context) {
     final pageCount = _pdfController.isReady ? _pdfController.pageCount : 0;
-    final currentPage = _currentPage.clamp(1, pageCount > 0 ? pageCount : 1);
+    final currentPage = _currentPage.clamp(1, pageCount > 0 ? pageCount : 1).toInt();
 
     return Scaffold(
       appBar: AppBar(
