@@ -163,6 +163,7 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
                 color: colors.surfaceContainerLow,
                 child: PdfViewer.file(
                   _activePdfPath,
+                  key: ValueKey(_activePdfPath),
                   controller: _pdfController,
                   params: PdfViewerParams(
                     panEnabled: true,
