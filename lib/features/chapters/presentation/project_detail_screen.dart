@@ -21,6 +21,7 @@ import '../data/chapter_repository.dart';
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
 import 'paged_reader_screen.dart';
+import 'imported_pdf_screen.dart';
 
 class ProjectDetailScreen extends StatefulWidget {
   const ProjectDetailScreen({super.key, required this.project});
@@ -354,11 +355,22 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Belge düzenlenebilir bölüm olarak içe aktarıldı.')),
         );
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ChapterEditorScreen(chapter: chapter),
-          ),
-        );
+        if (extension == 'pdf' && file.path != null) {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ImportedPdfScreen(
+                filePath: file.path!,
+                chapter: chapter,
+              ),
+            ),
+          );
+        } else {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ChapterEditorScreen(chapter: chapter),
+            ),
+          );
+        }
         if (mounted) setState(_reload);
       }
       titleController.dispose();
