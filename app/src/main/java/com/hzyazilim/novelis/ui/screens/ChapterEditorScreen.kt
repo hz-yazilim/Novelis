@@ -42,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -65,6 +67,7 @@ fun ChapterEditorScreen(
 ) {
     val chapter by repository.observeChapter(chapterId).collectAsState(initial = null)
     val scope = rememberCoroutineScope()
+    val editorFocusRequester = remember { FocusRequester() }
 
     val currentChapter = chapter ?: return
 
@@ -170,54 +173,66 @@ fun ChapterEditorScreen(
             )
             HorizontalDivider()
 
-            // Formatting toolbar
+            // Formatting toolbar: visible labels and selection-safe editing actions.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = {
+                TextButton(onClick = {
                     val text = textFieldValue.text
-                    val sel = textFieldValue.selection
-                    val newText = text.replaceRange(sel.start, sel.end, "**${sel.getSelectedText(text)}**")
-                    onTextChanged(TextFieldValue(newText, TextRange(sel.start + 2 + sel.length)))
-                }) {
-                    Icon(Icons.Outlined.FormatBold, contentDescription = "Kalın")
-                }
-                IconButton(onClick = {
+                    val selection = textFieldValue.selection
+                    val start = minOf(selection.start, selection.end).coerceIn(0, text.length)
+                    val end = maxOf(selection.start, selection.end).coerceIn(0, text.length)
+                    val selected = text.substring(start, end)
+                    val replacement = if (selected.isEmpty()) "****" else "**$selected**"
+                    val updated = text.replaceRange(start, end, replacement)
+                    val cursor = if (selected.isEmpty()) start + 2 else start + replacement.length
+                    onTextChanged(TextFieldValue(updated, TextRange(cursor)))
+                    editorFocusRequester.requestFocus()
+                }) { Text("Kalın") }
+
+                TextButton(onClick = {
                     val text = textFieldValue.text
-                    val sel = textFieldValue.selection
-                    val newText = text.replaceRange(sel.start, sel.end, "*${sel.getSelectedText(text)}*")
-                    onTextChanged(TextFieldValue(newText, TextRange(sel.start + 1 + sel.length)))
-                }) {
-                    Icon(Icons.Outlined.FormatItalic, contentDescription = "İtalik")
-                }
-                IconButton(onClick = {
+                    val selection = textFieldValue.selection
+                    val start = minOf(selection.start, selection.end).coerceIn(0, text.length)
+                    val end = maxOf(selection.start, selection.end).coerceIn(0, text.length)
+                    val selected = text.substring(start, end)
+                    val replacement = if (selected.isEmpty()) "**" else "*$selected*"
+                    val updated = text.replaceRange(start, end, replacement)
+                    val cursor = if (selected.isEmpty()) start + 1 else start + replacement.length
+                    onTextChanged(TextFieldValue(updated, TextRange(cursor)))
+                    editorFocusRequester.requestFocus()
+                }) { Text("İtalik") }
+
+                TextButton(onClick = {
                     val text = textFieldValue.text
-                    val sel = textFieldValue.selection
-                    val newText = text.replaceRange(sel.start, sel.start, "## ")
-                    onTextChanged(TextFieldValue(newText, TextRange(sel.start + 3)))
-                }) {
-                    Icon(Icons.Outlined.Title, contentDescription = "Başlık")
-                }
-                IconButton(onClick = {
+                    val cursor = textFieldValue.selection.min.coerceIn(0, text.length)
+                    val lineStart = text.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1
+                    val updated = text.replaceRange(lineStart, lineStart, "## ")
+                    onTextChanged(TextFieldValue(updated, TextRange(cursor + 3)))
+                    editorFocusRequester.requestFocus()
+                }) { Text("Başlık") }
+
+                TextButton(onClick = {
                     val text = textFieldValue.text
-                    val sel = textFieldValue.selection
-                    val newText = text.replaceRange(sel.start, sel.start, "> ")
-                    onTextChanged(TextFieldValue(newText, TextRange(sel.start + 2)))
-                }) {
-                    Icon(Icons.Outlined.FormatQuote, contentDescription = "Alıntı")
-                }
-                IconButton(onClick = {
+                    val cursor = textFieldValue.selection.min.coerceIn(0, text.length)
+                    val lineStart = text.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1
+                    val updated = text.replaceRange(lineStart, lineStart, "> ")
+                    onTextChanged(TextFieldValue(updated, TextRange(cursor + 2)))
+                    editorFocusRequester.requestFocus()
+                }) { Text("Alıntı") }
+
+                TextButton(onClick = {
                     val text = textFieldValue.text
-                    val sel = textFieldValue.selection
-                    val newText = text.replaceRange(sel.start, sel.start, "- ")
-                    onTextChanged(TextFieldValue(newText, TextRange(sel.start + 2)))
-                }) {
-                    Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, contentDescription = "Liste")
-                }
+                    val cursor = textFieldValue.selection.min.coerceIn(0, text.length)
+                    val lineStart = text.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1
+                    val updated = text.replaceRange(lineStart, lineStart, "- ")
+                    onTextChanged(TextFieldValue(updated, TextRange(cursor + 2)))
+                    editorFocusRequester.requestFocus()
+                }) { Text("Liste") }
             }
             HorizontalDivider()
 
@@ -232,6 +247,7 @@ fun ChapterEditorScreen(
                 ),
                 modifier = Modifier
                     .fillMaxSize()
+                    .focusRequester(editorFocusRequester)
                     .padding(24.dp),
                 decorationBox = { innerTextField ->
                     if (textFieldValue.text.isEmpty()) {
