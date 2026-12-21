@@ -499,11 +499,35 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
           final projects = snapshot.data ?? const <Project>[];
           if (projects.isEmpty) {
-            return _MessageState(
-              message:
-                  'Henüz bir projen yok. İlk kitabını oluşturarak başlayabilirsin.',
-              actionLabel: 'İlk projeni oluştur',
-              onAction: () => _showProjectDialog(),
+            return ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                const SizedBox(height: 28),
+                const Icon(Icons.auto_stories_rounded, size: 58, color: Color(0xFFC7A66A)),
+                const SizedBox(height: 16),
+                const Text(
+                  'Yazı masan',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'İlk kitabını sıfırdan oluşturabilir veya cihazındaki PDF dosyasını doğrudan içe aktarabilirsin.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 22),
+                FilledButton.icon(
+                  onPressed: _isImportingPdf ? null : _createProjectFromPdf,
+                  icon: const Icon(Icons.picture_as_pdf_rounded),
+                  label: const Text('PDF dosyasından kitap oluştur'),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => _showProjectDialog(),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Sıfırdan yeni kitap oluştur'),
+                ),
+              ],
             );
           }
 
@@ -521,13 +545,28 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   'Fikirlerini düzenle, bölümlerini yaz ve kitabını adım adım tamamla.',
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _isImportingPdf ? null : _createProjectFromPdf,
-                    icon: const Icon(Icons.picture_as_pdf_rounded),
-                    label: const Text('PDF dosyasından kitap oluştur'),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text('Hızlı işlemler', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 10),
+                        FilledButton.icon(
+                          onPressed: _isImportingPdf ? null : _createProjectFromPdf,
+                          icon: const Icon(Icons.picture_as_pdf_rounded),
+                          label: const Text('PDF dosyasından kitap oluştur'),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => _showProjectDialog(),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Sıfırdan yeni kitap oluştur'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
