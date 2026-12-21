@@ -32,14 +32,20 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
     super.initState();
     _activePdfPath = widget.filePath;
     _pdfController.addListener(_syncCurrentPage);
+    _restoreEditedPdf();
   }
 
-  //
-
-  @override
-  void initState() {
-    super.initState();
-    _pdfController.addListener(_syncCurrentPage);
+  Future<void> _restoreEditedPdf() async {
+    try {
+      final pointer = File('${widget.filePath}.novelis-edited-path');
+      if (!await pointer.exists()) return;
+      final savedPath = (await pointer.readAsString()).trim();
+      if (savedPath.isNotEmpty && await File(savedPath).exists() && mounted) {
+        setState(() => _activePdfPath = savedPath);
+      }
+    } catch (_) {
+      // The original PDF remains available if the optional edit pointer is lost.
+    }
   }
 
   void _syncCurrentPage() {
@@ -65,7 +71,7 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
   Future<void> _openPdfAnnotator() async {
     final editedPath = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => PdfAnnotationEditorScreen(pdfPath: _activePdfPath),
+        builder: (_) => PdfAnnotationEditorScreen(pdfPath: widget.filePath),
       ),
     );
     if (!mounted || editedPath == null || editedPath.isEmpty) return;
