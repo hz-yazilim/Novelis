@@ -312,44 +312,16 @@ fun ChapterEditorScreen(
     }
 
     if (showAiAssistantDialog) {
-        var instruction by remember { mutableStateOf("") }
-        var generatedText by remember { mutableStateOf<String?>(null) }
-        var isGenerating by remember { mutableStateOf(false) }
-
         AlertDialog(
             onDismissRequest = { showAiAssistantDialog = false },
             title = { Text("Novelis AI Asistanı") },
             text = {
-                Column {
-                    Text("Yazma asistanı metnini inceleyerek öneri oluşturur. Öneri otomatik uygulanmaz.")
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = instruction,
-                        onValueChange = { instruction = it },
-                        label = { Text("Asistana ne yapmasını istediğini anlat") },
-                        placeholder = { Text("Örn. Sahnenin gerilimini artır...") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "AI servisi bu Android sürümüne henüz bağlanmadığı için öneri üretimi kullanılamıyor. Sahte veya örnek metin göstermiyorum.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    generatedText?.let { gen ->
-                        Spacer(Modifier.height(16.dp))
-                        Text("AI Önerisi:", fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(6.dp))
-                        Text(gen)
-                    }
-                }
+                Text(
+                    "AI servisi bu Android sürümüne henüz bağlanmadı. Bağlantı kurulana kadar sahte öneri üretmek yerine bu durumu açıkça gösteriyorum.",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             },
             confirmButton = {
-                TextButton(onClick = { showAiAssistantDialog = false }) {
-                    Text("Kapat")
-                }
-            },
-            dismissButton = {
                 TextButton(onClick = { showAiAssistantDialog = false }) {
                     Text("Kapat")
                 }
