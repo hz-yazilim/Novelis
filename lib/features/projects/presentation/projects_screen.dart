@@ -535,13 +535,26 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 const SizedBox(height: 6),
                 Text(
                   'Fikirlerini düzenle, bölümlerini yaz ve kitabını adım adım tamamla.',
-                  style: TextStyle(color: Colors.grey.shade700),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 20),
-                for (final project in projects)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
+                for (final entry in projects.asMap().entries)
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey(entry.value.id),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: Duration(milliseconds: 420 + (entry.key * 75).clamp(0, 525)),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, progress, child) => Opacity(
+                      opacity: progress,
+                      child: Transform.translate(
+                        offset: Offset(0, 18 * (1 - progress)),
+                        child: child,
+                      ),
+                    ),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ListTile(
                       contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                       leading: CircleAvatar(
                         backgroundColor: const Color(0xFFF1E8D8),
@@ -603,6 +616,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         );
                       },
                     ),
+                  ),
                   ),
               ],
             ),
