@@ -44,6 +44,49 @@ class NovelisApp extends StatelessWidget {
           ),
         ),
       ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF191816),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF7952C7),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF191816),
+        ).copyWith(
+          primary: const Color(0xFFB69AFF),
+          secondary: const Color(0xFFC7A66A),
+          surface: const Color(0xFF191816),
+          surfaceContainer: const Color(0xFF242321),
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF191816),
+          foregroundColor: Color(0xFFF7F4EE),
+          centerTitle: false,
+          elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFF242321),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: Color(0xFF302E2A)),
+          ),
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF56358E),
+          foregroundColor: Color(0xFFF7F1FF),
+          elevation: 4,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF302E2A),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+      themeMode: ThemeMode.system,
       home: const ProjectsScreen(),
     );
   }
