@@ -71,7 +71,10 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
   Future<void> _openPdfAnnotator() async {
     final editedPath = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => PdfAnnotationEditorScreen(pdfPath: widget.filePath),
+        builder: (_) => PdfAnnotationEditorScreen(
+          pdfPath: _activePdfPath,
+          originalPdfPath: widget.filePath,
+        ),
       ),
     );
     if (!mounted || editedPath == null || editedPath.isEmpty) return;
