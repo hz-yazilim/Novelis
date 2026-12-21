@@ -1,10 +1,10 @@
 # Novelis Flutter geliştirme notları
 
-**Tek ve kanonik uygulama `main` dalındaki Flutter projesidir.** Kotlin/Compose uygulaması artık derleme giriş noktası değildir. Eski Kotlin/Compose kaynakları kaybolmaması için `legacy-kotlin/` altında arşivlenmiştir; kök Gradle ayarları ve `app/` modülü kaldırılmıştır. Kök dizinde yalnızca Flutter uygulaması bulunur.
+**Tek ve kanonik uygulama `main` dalındaki Flutter projesidir.** Eski ve kullanılmayan Kotlin/Compose uygulaması kaldırılmıştır. Kök dizinde tek Flutter uygulaması bulunur.
 
 ## Android Studio ve APK
 
-Android Studio'da Flutter ve Dart eklentileri, bilgisayarda Flutter SDK kurulu olmalıdır. **Android Studio ile açılacak klasör, `pubspec.yaml` dosyasının bulunduğu depo köküdür.** `android/` klasörünü tek başına veya `legacy-kotlin/` klasörünü proje olarak açma.
+Android Studio'da Flutter ve Dart eklentileri, bilgisayarda Flutter SDK kurulu olmalıdır. **Android Studio ile açılacak klasör, `pubspec.yaml` dosyasının bulunduğu depo köküdür.** `android/` klasörünü tek başına proje olarak açma.
 
 İlk kurulumda depo kökünde:
 
@@ -20,7 +20,7 @@ flutter build apk --release
 flutter build appbundle --release
 ```
 
-`android/local.properties` yalnızca bilgisayardaki Flutter/Android SDK yollarını tutar ve Git'e eklenmemelidir. CI artık eski Kotlin `:app` modülünü değil, Flutter Android uygulamasını analiz eder, test eder ve debug APK olarak derler.
+`android/local.properties` yalnızca bilgisayardaki Flutter/Android SDK yollarını tutar ve Git'e eklenmemelidir. CI Flutter Android uygulamasını analiz eder, test eder ve debug APK olarak derler.
 
 ## Mevcut Flutter mimarisi
 
