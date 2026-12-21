@@ -967,11 +967,29 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       label: const Text('İlk bölümü oluştur'),
                     ),
                     const SizedBox(height: 10),
-                    OutlinedButton.icon(
+                    FilledButton.icon(
                       onPressed: _importTextFile,
                       icon: const Icon(Icons.file_open_rounded),
-                      label: const Text('Cihazdan dosya içe aktar'),
+                      label: const Text('PDF / Word / EPUB / TXT içe aktar'),
                     ),
+                    const SizedBox(height: 10),
+                    if (widget.project.type == ProjectType.fiction) ...[
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => CharactersScreen(projectId: widget.project.id),
+                        )),
+                        icon: const Icon(Icons.people_alt_outlined),
+                        label: const Text('Karakterleri yönet'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => StoryMemoryScreen(projectId: widget.project.id),
+                        )),
+                        icon: const Icon(Icons.public_outlined),
+                        label: const Text('Dünya ve kurgu hafızası'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1028,6 +1046,47 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   ),
                 ),
               ),
+              if (widget.project.type == ProjectType.fiction)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => CharactersScreen(projectId: widget.project.id),
+                          )),
+                          icon: const Icon(Icons.people_alt_outlined),
+                          label: const Text('Karakterler'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => StoryMemoryScreen(projectId: widget.project.id),
+                          )),
+                          icon: const Icon(Icons.public_outlined),
+                          label: const Text('Dünya / Kurgu'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (widget.project.type == ProjectType.nonfiction)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => SourcesScreen(projectId: widget.project.id),
+                      )),
+                      icon: const Icon(Icons.library_books_outlined),
+                      label: const Text('Kaynakça ve referanslar'),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: ReorderableListView.builder(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
