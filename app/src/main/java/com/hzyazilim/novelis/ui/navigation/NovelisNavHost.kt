@@ -1,5 +1,7 @@
 package com.hzyazilim.novelis.ui.navigation
 
+import android.net.Uri
+
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -13,6 +15,7 @@ import com.hzyazilim.novelis.ui.screens.ChapterEditorScreen
 import com.hzyazilim.novelis.ui.screens.CharactersScreen
 import com.hzyazilim.novelis.ui.screens.DeletedProjectsScreen
 import com.hzyazilim.novelis.ui.screens.ProjectDetailScreen
+import com.hzyazilim.novelis.ui.screens.PdfViewerScreen
 import com.hzyazilim.novelis.ui.screens.ProjectsScreen
 import com.hzyazilim.novelis.ui.screens.RevisionHistoryScreen
 import com.hzyazilim.novelis.ui.screens.SourcesScreen
@@ -42,6 +45,10 @@ fun NovelisNavHost(
                 },
                 onNavigateSubscription = {
                     navController.navigate("subscription")
+                },
+                onOpenPdf = { uri ->
+                    navController.currentBackStackEntry?.savedStateHandle?.set("selected_pdf_uri", uri.toString())
+                    navController.navigate("pdf_viewer")
                 }
             )
         }
@@ -67,6 +74,17 @@ fun NovelisNavHost(
             SubscriptionScreen(
                 onBack = { navController.popBackStack() }
             )
+        }
+
+        composable("pdf_viewer") {
+            val uriString = navController.previousBackStackEntry
+                ?.savedStateHandle?.get<String>("selected_pdf_uri")
+            if (uriString != null) {
+                PdfViewerScreen(
+                    documentUri = Uri.parse(uriString),
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(
