@@ -35,7 +35,7 @@ class PdfImportService {
         final pageText = (await page.loadText()).fullText.trim();
         if (pageText.isNotEmpty) pages.add(pageText);
       }
-      text = pages.join('\\n\\n');
+      text = pages.join('\n\n');
     } finally {
       await document.dispose();
     }
@@ -47,13 +47,13 @@ class PdfImportService {
     }
 
     final documents = await getApplicationDocumentsDirectory();
-    final directory = Directory('${documents.path}/imported_pdfs');
+    final directory = Directory('\${documents.path}/imported_pdfs');
     await directory.create(recursive: true);
     final safeName = file.name
         .replaceAll(RegExp(r'[^a-zA-Z0-9._-]+'), '_')
-        .replaceAll(RegExp(r'\\.pdf$', caseSensitive: false), '');
+        .replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
     final target = File(
-      '${directory.path}/${DateTime.now().microsecondsSinceEpoch}_${safeName.isEmpty ? 'document' : safeName}.pdf',
+      '\${directory.path}/\${DateTime.now().microsecondsSinceEpoch}_\${safeName.isEmpty ? 'document' : safeName}.pdf',
     );
     await target.writeAsBytes(bytes, flush: true);
 
