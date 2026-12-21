@@ -4,7 +4,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
 
-class ImportedPdfScreen extends StatelessWidget {
+class ImportedPdfScreen extends StatefulWidget {
   const ImportedPdfScreen({
     super.key,
     required this.filePath,
@@ -14,62 +14,122 @@ class ImportedPdfScreen extends StatelessWidget {
   final String filePath;
   final Chapter chapter;
 
-  Future<void> _openEditor(BuildContext context) async {
+  @override
+  State<ImportedPdfScreen> createState() => _ImportedPdfScreenState();
+}
+
+class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
+  final PdfViewerController _pdfController = PdfViewerController();
+  int _currentPage = 1;
+
+  Future<void> _openEditor() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ChapterEditorScreen(chapter: chapter),
+        builder: (_) => ChapterEditorScreen(chapter: widget.chapter),
       ),
     );
   }
 
+  Future<void> _goToPage(int page) async {
+    if (!_pdfController.isReady) return;
+    final target = page.clamp(1, _pdfController.pageCount);
+    await _pdfController.goToPage(pageNumber: target);
+    if (mounted) setState(() => _currentPage = target);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final pageCount = _pdfController.isReady ? _pdfController.pageCount : 0;
+    final currentPage = _currentPage.clamp(1, pageCount > 0 ? pageCount : 1);
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
             tooltip: 'Metni düzenle',
-            onPressed: () => _openEditor(context),
+            onPressed: _openEditor,
             icon: const Icon(Icons.edit_note_rounded),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Material(
-            color: Theme.of(context).colorScheme.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                children: [
-                  const Icon(Icons.picture_as_pdf_rounded),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'PDF dosyan uygulama içinde açık. Sayfaları kaydırabilir ve yakınlaştırabilirsin.',
-                      style: TextStyle(fontSize: 13),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Material(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    const Icon(Icons.picture_as_pdf_rounded),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'PDF uygulama içinde açık. Kaydırabilir, yakınlaştırabilir veya alttaki tuşlarla sayfa değiştirebilirsin.',
+                        style: TextStyle(fontSize: 13),
+                      ),
                     ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _openEditor(context),
-                    icon: const Icon(Icons.edit_rounded),
-                    label: const Text('Metni düzenle'),
-                  ),
-                ],
+                    TextButton.icon(
+                      onPressed: _openEditor,
+                      icon: const Icon(Icons.edit_rounded),
+                      label: const Text('Metni düzenle'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: PdfViewer.file(
-              filePath,
-              params: const PdfViewerParams(
-                panEnabled: true,
-                scaleEnabled: true,
+            Expanded(
+              child: PdfViewer.file(
+                widget.filePath,
+                controller: _pdfController,
+                params: PdfViewerParams(
+                  panEnabled: true,
+                  scaleEnabled: true,
+                  onPageChanged: (pageNumber) {
+                    if (!mounted || pageNumber == null) return;
+                    setState(() => _currentPage = pageNumber);
+                  },
+                ),
               ),
             ),
-          ),
-        ],
+            Material(
+              elevation: 8,
+              color: Theme.of(context).colorScheme.surface,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: 'Önceki sayfa',
+                      onPressed: pageCount > 0 && currentPage > 1
+                          ? () => _goToPage(currentPage - 1)
+                          : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                    const SizedBox(width: 20),
+                    Text(
+                      pageCount > 0 ? '$currentPage / $pageCount' : 'PDF yükleniyor…',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(width: 20),
+                    IconButton.filledTonal(
+                      tooltip: 'Sonraki sayfa',
+                      onPressed: pageCount > 0 && currentPage < pageCount
+                          ? () => _goToPage(currentPage + 1)
+                          : null,
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
