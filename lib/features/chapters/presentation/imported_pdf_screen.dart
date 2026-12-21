@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
+import 'pdf_annotation_editor_screen.dart';
 
 class ImportedPdfScreen extends StatefulWidget {
   const ImportedPdfScreen({
@@ -21,6 +25,16 @@ class ImportedPdfScreen extends StatefulWidget {
 class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
   final PdfViewerController _pdfController = PdfViewerController();
   int _currentPage = 1;
+  late String _activePdfPath;
+
+  @override
+  void initState() {
+    super.initState();
+    _activePdfPath = widget.filePath;
+    _pdfController.addListener(_syncCurrentPage);
+  }
+
+  //
 
   @override
   void initState() {
@@ -48,6 +62,28 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
     );
   }
 
+  Future<void> _openPdfAnnotator() async {
+    final editedPath = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => PdfAnnotationEditorScreen(pdfPath: _activePdfPath),
+      ),
+    );
+    if (!mounted || editedPath == null || editedPath.isEmpty) return;
+    setState(() {
+      _activePdfPath = editedPath;
+      _currentPage = 1;
+    });
+  }
+
+  Future<void> _sharePdf() async {
+    final file = File(_activePdfPath);
+    if (!await file.exists()) return;
+    await Share.shareXFiles(
+      [XFile(file.path)],
+      text: 'Novelis PDF belgesi',
+    );
+  }
+
   Future<void> _goToPage(int page) async {
     if (!_pdfController.isReady) return;
     final target = page.clamp(1, _pdfController.pageCount).toInt();
@@ -70,6 +106,16 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          IconButton(
+            tooltip: 'PDF olarak paylaş',
+            onPressed: _sharePdf,
+            icon: const Icon(Icons.ios_share_rounded),
+          ),
+          IconButton(
+            tooltip: 'PDF sayfalarını düzenle',
+            onPressed: _openPdfAnnotator,
+            icon: const Icon(Icons.draw_rounded),
+          ),
           IconButton(
             tooltip: 'PDF metnini düzenle',
             onPressed: _openEditor,
@@ -110,7 +156,7 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
               child: ColoredBox(
                 color: colors.surfaceContainerLow,
                 child: PdfViewer.file(
-                  widget.filePath,
+                  _activePdfPath,
                   controller: _pdfController,
                   params: PdfViewerParams(
                     panEnabled: true,
@@ -161,6 +207,15 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
                           icon: const Icon(Icons.chevron_right_rounded),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _openPdfAnnotator,
+                        icon: const Icon(Icons.draw_rounded),
+                        label: const Text('PDF sayfasına yaz / çiz / fosforla'),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     SizedBox(
