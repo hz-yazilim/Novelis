@@ -128,7 +128,7 @@ fun NovelisNavHost(
         }
 
         composable(
-            route = "chapter_editor/{chapterId}"
+            route = "chapter_editor/{chapterId}",
             arguments = listOf(navArgument("chapterId") { type = NavType.StringType })
         ) { backStackEntry ->
             val chapterId = backStackEntry.arguments?.getString("chapterId") ?: return@composable
