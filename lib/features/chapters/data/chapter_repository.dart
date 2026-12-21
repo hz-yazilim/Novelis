@@ -45,6 +45,62 @@ class ChapterRepository {
     );
   }
 
+  Future<Map<String, Object>> getEditorPreferences(String chapterId) async {
+    final db = await _database.database;
+    final keys = [
+      'editor_theme_$chapterId',
+      'editor_font_size_$chapterId',
+      'editor_line_height_$chapterId',
+    ];
+    final rows = await db.query(
+      'sync_state',
+      columns: ['key', 'value'],
+      where: 'key IN (${keys.map((_) => '?').join(',')})',
+      whereArgs: keys,
+    );
+    final values = {
+      for (final row in rows) row['key'] as String: row['value'] as String,
+    };
+    final theme = values[keys[0]] ?? 'paper';
+    final fontSize = double.tryParse(values[keys[1]] ?? '') ?? 18.0;
+    final lineHeight = double.tryParse(values[keys[2]] ?? '') ?? 1.8;
+    return {
+      'theme': const {'paper', 'dark', 'sepia'}.contains(theme) ? theme : 'paper',
+      'font_size': fontSize.clamp(14.0, 30.0),
+      'line_height': lineHeight.clamp(1.2, 2.4),
+    };
+  }
+
+  Future<void> saveEditorPreferences({
+    required String chapterId,
+    required String theme,
+    required double fontSize,
+    required double lineHeight,
+  }) async {
+    if (!const {'paper', 'dark', 'sepia'}.contains(theme)) {
+      throw ArgumentError.value(theme, 'theme');
+    }
+    if (fontSize < 14 || fontSize > 30 || lineHeight < 1.2 || lineHeight > 2.4) {
+      throw ArgumentError('Editör görünüm ayarları geçersiz.');
+    }
+    final db = await _database.database;
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final values = {
+      'editor_theme_$chapterId': theme,
+      'editor_font_size_$chapterId': fontSize.toString(),
+      'editor_line_height_$chapterId': lineHeight.toString(),
+    };
+    final batch = db.batch();
+    for (final entry in values.entries) {
+      batch.insert(
+        'sync_state',
+        {'key': entry.key, 'value': entry.value, 'updated_at': timestamp},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
   Future<List<Chapter>> getChapters(String projectId) async {
     final db = await _database.database;
     final rows = await db.query(
