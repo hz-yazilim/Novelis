@@ -1,21 +1,26 @@
 package com.hzyazilim.novelis.ui.navigation
 
+import android.net.Uri
+
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.hzyazilim.novelis.domain.repository.NovelisRepository
 import com.hzyazilim.novelis.core.ai.repository.AiRepository
 import com.hzyazilim.novelis.core.preferences.EditorPreferencesRepository
-import com.hzyazilim.novelis.domain.repository.NovelisRepository
 import com.hzyazilim.novelis.ui.screens.AiSettingsScreen
 import com.hzyazilim.novelis.ui.screens.ArchivedProjectsScreen
 import com.hzyazilim.novelis.ui.screens.ChapterEditorScreen
+import com.hzyazilim.novelis.ui.screens.ChapterReaderScreen
 import com.hzyazilim.novelis.ui.screens.CharactersScreen
 import com.hzyazilim.novelis.ui.screens.DeletedProjectsScreen
 import com.hzyazilim.novelis.ui.screens.ProjectDetailScreen
+import com.hzyazilim.novelis.ui.screens.PdfViewerScreen
 import com.hzyazilim.novelis.ui.screens.ProjectsScreen
 import com.hzyazilim.novelis.ui.screens.RevisionHistoryScreen
 import com.hzyazilim.novelis.ui.screens.SourcesScreen
@@ -48,17 +53,16 @@ fun NovelisNavHost(
                 onNavigateSubscription = {
                     navController.navigate("subscription")
                 },
-                onNavigateAiSettings = {
-                    navController.navigate("ai_settings")
+                onNavigateAiSettings = { navController.navigate("ai_settings") },
+                onOpenPdf = { uri ->
+                    navController.currentBackStackEntry?.savedStateHandle?.set("selected_pdf_uri", uri.toString())
+                    navController.navigate("pdf_viewer")
                 }
             )
         }
 
         composable("ai_settings") {
-            AiSettingsScreen(
-                aiRepository = aiRepository,
-                onBack = { navController.popBackStack() }
-            )
+            AiSettingsScreen(aiRepository = aiRepository, onBack = { navController.popBackStack() })
         }
 
         composable("archived_projects") {
@@ -84,6 +88,17 @@ fun NovelisNavHost(
             )
         }
 
+        composable("pdf_viewer") {
+            val uriString = navController.previousBackStackEntry
+                ?.savedStateHandle?.get<String>("selected_pdf_uri")
+            if (uriString != null) {
+                PdfViewerScreen(
+                    documentUri = Uri.parse(uriString),
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+
         composable(
             route = "project_detail/{projectId}",
             arguments = listOf(navArgument("projectId") { type = NavType.StringType })
@@ -104,8 +119,22 @@ fun NovelisNavHost(
                 },
                 onNavigateSources = { pId ->
                     navController.navigate("sources/$pId")
-                }
+                },
+                onOpenPdf = { uri ->
+                    navController.currentBackStackEntry?.savedStateHandle?.set("selected_pdf_uri", uri.toString())
+                    navController.navigate("pdf_viewer")
+                },
+                onReadChapter = { chId -> navController.navigate("chapter_reader/$chId") }
             )
+        }
+
+        composable(
+            route = "chapter_reader/{chapterId}",
+            arguments = listOf(navArgument("chapterId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val chapterId = backStackEntry.arguments?.getString("chapterId") ?: return@composable
+            val chapter by repository.observeChapter(chapterId).collectAsState(initial = null)
+            chapter?.let { ChapterReaderScreen(chapter = it, onBack = { navController.popBackStack() }) }
         }
 
         composable(
@@ -116,15 +145,13 @@ fun NovelisNavHost(
             ChapterEditorScreen(
                 chapterId = chapterId,
                 repository = repository,
-                aiRepository = aiRepository,
-                editorPreferencesRepository = editorPreferencesRepository,
                 onBack = { navController.popBackStack() },
                 onNavigateRevisionHistory = { chId ->
                     navController.navigate("revision_history/$chId")
                 },
-                onNavigateAiSettings = {
-                    navController.navigate("ai_settings")
-                }
+                aiRepository = aiRepository,
+                editorPreferencesRepository = editorPreferencesRepository,
+                onNavigateAiSettings = { navController.navigate("ai_settings") }
             )
         }
 
