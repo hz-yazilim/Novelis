@@ -18,6 +18,7 @@ import '../../projects/domain/project.dart';
 import '../../sources/presentation/sources_screen.dart';
 import '../../story_memory/presentation/story_memory_screen.dart';
 import '../data/chapter_repository.dart';
+import '../data/pdf_import_service.dart';
 import '../domain/chapter.dart';
 import 'chapter_editor_screen.dart';
 import 'paged_reader_screen.dart';
@@ -225,17 +226,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['txt', 'md', 'epub', 'docx', 'pdf'],
-        withData: false,
+        withData: true,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
 
       final file = result.files.single;
       final extension = file.name.split('.').last.toLowerCase();
-      final bytes = extension == 'pdf'
-          ? file.bytes
-          : file.path != null
-              ? await File(file.path!).readAsBytes()
-              : file.bytes;
+      final bytes = file.bytes ??
+          (file.path != null ? await File(file.path!).readAsBytes() : null);
+      ImportedPdfAsset? pdfAsset;
       late final String body;
       switch (extension) {
         case 'epub':
@@ -258,26 +257,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           body = _extractDocxText(bytes);
           break;
         case 'pdf':
-          final document = file.path != null
-              ? await pdfx.PdfDocument.openFile(file.path!)
-              : bytes != null && bytes.isNotEmpty
-                  ? await pdfx.PdfDocument.openData(Uint8List.fromList(bytes))
-                  : throw const FormatException('PDF dosyası açılamadı.');
-          try {
-            final pages = <String>[];
-            for (final page in document.pages) {
-              final pageText = (await page.loadText()).fullText.trim();
-              if (pageText.isNotEmpty) pages.add(pageText);
-            }
-            body = pages.join(String.fromCharCode(10) + String.fromCharCode(10));
-          } finally {
-            await document.dispose();
-          }
-          if (body.trim().isEmpty) {
-            throw const FormatException(
-              'Bu PDF taranmış görüntülerden oluşuyor veya seçilebilir metin içermiyor. Görüntü tabanlı PDF için OCR gerekir.',
-            );
-          }
+          pdfAsset = await PdfImportService().importFile(file);
+          body = pdfAsset.text;
           break;
         default:
           throw const FormatException(
@@ -355,11 +336,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Belge düzenlenebilir bölüm olarak içe aktarıldı.')),
         );
-        if (extension == 'pdf' && file.path != null) {
+        if (extension == 'pdf' && pdfAsset != null) {
           await Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => ImportedPdfScreen(
-                filePath: file.path!,
+                filePath: pdfAsset.path,
                 chapter: chapter,
               ),
             ),
