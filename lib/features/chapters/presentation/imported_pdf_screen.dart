@@ -58,89 +58,118 @@ class _ImportedPdfScreenState extends State<ImportedPdfScreen> {
   @override
   Widget build(BuildContext context) {
     final pageCount = _pdfController.isReady ? _pdfController.pageCount : 0;
-    final currentPage = _currentPage.clamp(1, pageCount > 0 ? pageCount : 1).toInt();
+    final currentPage =
+        _currentPage.clamp(1, pageCount > 0 ? pageCount : 1).toInt();
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          widget.chapter.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
-            tooltip: 'Metni düzenle',
+            tooltip: 'PDF metnini düzenle',
             onPressed: _openEditor,
             icon: const Icon(Icons.edit_note_rounded),
           ),
         ],
       ),
+      // Keep the complete bottom action area above Android's gesture and
+      // three-button navigation areas, including edge-to-edge devices.
       body: SafeArea(
         top: false,
+        bottom: true,
+        maintainBottomViewPadding: true,
         child: Column(
           children: [
             Material(
-              color: Theme.of(context).colorScheme.secondaryContainer,
+              color: colors.secondaryContainer,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     const Icon(Icons.picture_as_pdf_rounded),
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Text(
-                        'PDF uygulama içinde açık. Kaydırabilir, yakınlaştırabilir veya alttaki tuşlarla sayfa değiştirebilirsin.',
+                        'PDF burada görüntülenir. Sayfaları kaydırabilir veya yakınlaştırabilirsin.',
                         style: TextStyle(fontSize: 13),
                       ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _openEditor,
-                      icon: const Icon(Icons.edit_rounded),
-                      label: const Text('Metni düzenle'),
                     ),
                   ],
                 ),
               ),
             ),
             Expanded(
-              child: PdfViewer.file(
-                widget.filePath,
-                controller: _pdfController,
-                params: PdfViewerParams(
-                  panEnabled: true,
-                  scaleEnabled: true,
-                  onPageChanged: (pageNumber) {
-                    if (!mounted || pageNumber == null) return;
-                    setState(() => _currentPage = pageNumber);
-                  },
+              child: ColoredBox(
+                color: colors.surfaceContainerLow,
+                child: PdfViewer.file(
+                  widget.filePath,
+                  controller: _pdfController,
+                  params: PdfViewerParams(
+                    panEnabled: true,
+                    scaleEnabled: true,
+                    onPageChanged: (pageNumber) {
+                      if (!mounted || pageNumber == null) return;
+                      setState(() => _currentPage = pageNumber);
+                    },
+                  ),
                 ),
               ),
             ),
             Material(
               elevation: 8,
-              color: Theme.of(context).colorScheme.surface,
+              color: colors.surface,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // SafeArea protects against the system bar; this extra
+                // spacing keeps the controls comfortable to tap.
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton.filledTonal(
-                      tooltip: 'Önceki sayfa',
-                      onPressed: pageCount > 0 && currentPage > 1
-                          ? () => _goToPage(currentPage - 1)
-                          : null,
-                      icon: const Icon(Icons.chevron_left_rounded),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton.filledTonal(
+                          tooltip: 'Önceki sayfa',
+                          onPressed: pageCount > 0 && currentPage > 1
+                              ? () => _goToPage(currentPage - 1)
+                              : null,
+                          icon: const Icon(Icons.chevron_left_rounded),
+                        ),
+                        const SizedBox(width: 20),
+                        Text(
+                          pageCount > 0
+                              ? '$currentPage / $pageCount'
+                              : 'PDF yükleniyor…',
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const SizedBox(width: 20),
+                        IconButton.filledTonal(
+                          tooltip: 'Sonraki sayfa',
+                          onPressed: pageCount > 0 && currentPage < pageCount
+                              ? () => _goToPage(currentPage + 1)
+                              : null,
+                          icon: const Icon(Icons.chevron_right_rounded),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 20),
-                    Text(
-                      pageCount > 0 ? '$currentPage / $pageCount' : 'PDF yükleniyor…',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(width: 20),
-                    IconButton.filledTonal(
-                      tooltip: 'Sonraki sayfa',
-                      onPressed: pageCount > 0 && currentPage < pageCount
-                          ? () => _goToPage(currentPage + 1)
-                          : null,
-                      icon: const Icon(Icons.chevron_right_rounded),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _openEditor,
+                        icon: const Icon(Icons.edit_document),
+                        label: const Text('PDF metnini düzenle'),
+                      ),
                     ),
                   ],
                 ),
