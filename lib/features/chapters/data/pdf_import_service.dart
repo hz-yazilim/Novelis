@@ -6,10 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 class ImportedPdfAsset {
-  const ImportedPdfAsset({
-    required this.path,
-    required this.text,
-  });
+  const ImportedPdfAsset({required this.path, required this.text});
 
   final String path;
   final String text;
@@ -47,13 +44,13 @@ class PdfImportService {
     }
 
     final documents = await getApplicationDocumentsDirectory();
-    final directory = Directory('\${documents.path}/imported_pdfs');
+    final directory = Directory('${documents.path}/imported_pdfs');
     await directory.create(recursive: true);
     final safeName = file.name
         .replaceAll(RegExp(r'[^a-zA-Z0-9._-]+'), '_')
         .replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
     final target = File(
-      '\${directory.path}/\${DateTime.now().microsecondsSinceEpoch}_\${safeName.isEmpty ? 'document' : safeName}.pdf',
+      '${directory.path}/${DateTime.now().microsecondsSinceEpoch}_${safeName.isEmpty ? 'document' : safeName}.pdf',
     );
     await target.writeAsBytes(bytes, flush: true);
 
