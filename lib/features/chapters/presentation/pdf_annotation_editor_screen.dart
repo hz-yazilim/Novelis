@@ -4,9 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:pdf_annotations/pdf_annotations.dart';
 
 class PdfAnnotationEditorScreen extends StatefulWidget {
-  const PdfAnnotationEditorScreen({super.key, required this.pdfPath});
+  const PdfAnnotationEditorScreen({
+    super.key,
+    required this.pdfPath,
+    required this.originalPdfPath,
+  });
 
   final String pdfPath;
+  final String originalPdfPath;
 
   @override
   State<PdfAnnotationEditorScreen> createState() =>
@@ -54,7 +59,7 @@ class _PdfAnnotationEditorScreenState extends State<PdfAnnotationEditorScreen> {
       if (bakedPath.isEmpty || !await File(bakedPath).exists()) {
         throw const FileSystemException('Düzenlenmiş PDF dosyası oluşturulamadı.');
       }
-      await File('${widget.pdfPath}.novelis-edited-path')
+      await File('${widget.originalPdfPath}.novelis-edited-path')
           .writeAsString(bakedPath, flush: true);
       if (!mounted) return;
       Navigator.of(context).pop(bakedPath);
@@ -68,7 +73,7 @@ class _PdfAnnotationEditorScreenState extends State<PdfAnnotationEditorScreen> {
   }
 
   Future<void> _showNotes() async {
-    final noteFile = File('${widget.pdfPath}.novelis-notes.txt');
+    final noteFile = File('${widget.originalPdfPath}.novelis-notes.txt');
     String initial = '';
     try {
       if (await noteFile.exists()) initial = await noteFile.readAsString();
