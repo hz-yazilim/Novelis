@@ -538,11 +538,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 20),
-                for (final entry in projects.asMap().entries)
+                for (final project in projects)
                   TweenAnimationBuilder<double>(
-                    key: ValueKey(entry.value.id),
+                    key: ValueKey(project.id),
                     tween: Tween<double>(begin: 0, end: 1),
-                    duration: Duration(milliseconds: 420 + (entry.key * 75).clamp(0, 525)),
+                    duration: Duration(milliseconds: 420 + (projects.indexOf(project) * 75).clamp(0, 525)),
                     curve: Curves.easeOutCubic,
                     builder: (context, progress, child) => Opacity(
                       opacity: progress,
