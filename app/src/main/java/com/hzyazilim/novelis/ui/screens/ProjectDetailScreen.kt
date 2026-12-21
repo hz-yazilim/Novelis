@@ -1,5 +1,9 @@
 package com.hzyazilim.novelis.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,6 +30,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PeopleAlt
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -69,11 +74,20 @@ fun ProjectDetailScreen(
     onChapterClick: (String) -> Unit,
     onNavigateCharacters: (String) -> Unit,
     onNavigateStoryMemory: (String) -> Unit,
-    onNavigateSources: (String) -> Unit
+    onNavigateSources: (String) -> Unit,
+    onOpenPdf: (Uri) -> Unit,
+    onReadChapter: (String) -> Unit
 ) {
     val project by repository.observeProject(projectId).collectAsState(initial = null)
     val chapters by repository.observeChapters(projectId).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            onOpenPdf(uri)
+        }
+    }
 
     var showCreateChapterDialog by remember { mutableStateOf(false) }
     var chapterToRename by remember { mutableStateOf<Chapter?>(null) }
@@ -160,6 +174,15 @@ fun ProjectDetailScreen(
                     Spacer(Modifier.height(14.dp))
                     Text("Bu projede henüz bölüm yok.")
                     Spacer(Modifier.height(12.dp))
+                    Button(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }) { Text("Dosyalardan PDF Aç") }
+                    Spacer(Modifier.height(8.dp))
+                    if (currentProject.type == ProjectType.FICTION) {
+                        TextButton(onClick = { onNavigateCharacters(projectId) }) { Text("Karakterleri yönet") }
+                        TextButton(onClick = { onNavigateStoryMemory(projectId) }) { Text("Dünya ve kurgu hafızası") }
+                    } else {
+                        TextButton(onClick = { onNavigateSources(projectId) }) { Text("Kaynakça ve referanslar") }
+                    }
+                    Spacer(Modifier.height(12.dp))
                     TextButton(onClick = { showCreateChapterDialog = true }) {
                         Text("İlk bölümü oluştur")
                     }
@@ -172,11 +195,36 @@ fun ProjectDetailScreen(
                     .padding(innerPadding),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
             ) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text("Kitap araçları", fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Telefon dosyalarından PDF aç") }
+                            if (currentProject.type == ProjectType.FICTION) {
+                                TextButton(onClick = { onNavigateCharacters(projectId) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Karakterleri yönet")
+                                }
+                                TextButton(onClick = { onNavigateStoryMemory(projectId) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Dünya ve kurgu hafızası")
+                                }
+                            } else {
+                                TextButton(onClick = { onNavigateSources(projectId) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Kaynakça ve referanslar")
+                                }
+                            }
+                        }
+                    }
+                }
                 itemsIndexed(chapters, key = { _, ch -> ch.id }) { index, chapter ->
                     ChapterCard(
                         index = index + 1,
                         chapter = chapter,
                         onClick = { onChapterClick(chapter.id) },
+                        onRead = { onReadChapter(chapter.id) },
                         onRename = { chapterToRename = chapter },
                         onDelete = { chapterToDelete = chapter }
                     )
@@ -291,6 +339,7 @@ private fun ChapterCard(
     index: Int,
     chapter: Chapter,
     onClick: () -> Unit,
+    onRead: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -338,6 +387,10 @@ private fun ChapterCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Row {
+                    TextButton(onClick = onRead) { Text("Oku") }
+                    TextButton(onClick = onClick) { Text("Düzenle") }
+                }
             }
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
