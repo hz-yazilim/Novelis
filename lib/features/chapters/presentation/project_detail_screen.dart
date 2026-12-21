@@ -978,12 +978,53 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
             );
           }
-          return ReorderableListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-            itemCount: chapters.length,
-            onReorder: (oldIndex, newIndex) =>
-                _reorderChapters(chapters, oldIndex, newIndex),
-            itemBuilder: (context, index) {
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _openPagedReader,
+                    icon: const Icon(Icons.menu_book_rounded, size: 23),
+                    label: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Kitabı oku',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Sayfa sayfa okuma görünümünü aç',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      alignment: Alignment.centerLeft,
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ReorderableListView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+                  itemCount: chapters.length,
+                  onReorder: (oldIndex, newIndex) =>
+                      _reorderChapters(chapters, oldIndex, newIndex),
+                  itemBuilder: (context, index) {
               final chapter = chapters[index];
               final words = _countWords(chapter.body);
               return Card(
@@ -1025,8 +1066,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   ),
                   onTap: () => _openChapter(chapter),
                 ),
-              );
-            },
+                  );
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),
