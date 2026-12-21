@@ -542,7 +542,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   TweenAnimationBuilder<double>(
                     key: ValueKey(project.id),
                     tween: Tween<double>(begin: 0, end: 1),
-                    duration: Duration(milliseconds: 420 + (projects.indexOf(project) * 75).clamp(0, 525)),
+                    duration: Duration(milliseconds: 420 + (projects.indexOf(project) * 75).clamp(0, 525).toInt()),
                     curve: Curves.easeOutCubic,
                     builder: (context, progress, child) => Opacity(
                       opacity: progress,
