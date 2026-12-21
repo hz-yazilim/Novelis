@@ -380,6 +380,10 @@ private fun ChapterCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Row {
+                    TextButton(onClick = onRead) { Text("Oku") }
+                    TextButton(onClick = onClick) { Text("Düzenle") }
+                }
             }
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
