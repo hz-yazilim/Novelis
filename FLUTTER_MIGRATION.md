@@ -1,12 +1,10 @@
 # Novelis Flutter geliştirme notları
 
-Flutter istemcisi artık doğrudan `main` dalında geliştiriliyor. Kotlin/Compose başlangıcı geçiş boyunca geri dönüş ve referans amacıyla korunuyor; Flutter akışı tamamlanıp Android host mantıksal olarak gözden geçirilmeden eski kaynaklar silinmeyecek.
+**Tek ve kanonik uygulama `main` dalındaki Flutter projesidir.** Kotlin/Compose uygulaması artık derleme giriş noktası değildir. Eski Kotlin/Compose kaynakları kaybolmaması için `legacy-kotlin/` altında arşivlenmiştir; kök Gradle ayarları ve `app/` modülü kaldırılmıştır. Kök dizinde yalnızca Flutter uygulaması bulunur.
 
 ## Android Studio ve APK
 
-Flutter, Android Studio üzerinden APK/AAB üretimini engellemez. Android Studio'da Flutter ve Dart eklentileri, bilgisayarda Flutter SDK gerekir.
-
-Flutter Android host kaynakları artık `android/` altında bulunuyor. Eski Kotlin/Compose başlangıcı kökteki `app/` ve Gradle dosyalarında korunmuştur; Flutter host ayrı Gradle projesidir ve uygulama kimliği `com.hzyazilim.novelis` olarak ayarlanmıştır.
+Android Studio'da Flutter ve Dart eklentileri, bilgisayarda Flutter SDK kurulu olmalıdır. **Android Studio ile açılacak klasör, `pubspec.yaml` dosyasının bulunduğu depo köküdür.** `android/` klasörünü tek başına veya `legacy-kotlin/` klasörünü proje olarak açma.
 
 İlk kurulumda depo kökünde:
 
@@ -15,7 +13,14 @@ flutter create --platforms=android --project-name novelis --org com.hzyazilim .
 flutter pub get
 ```
 
-Bu işlem eksik Flutter platform yardımcı dosyalarını ve Gradle Wrapper dosyalarını yerel Flutter SDK'dan oluşturur; ardından Android Studio'da **depo kökünü** aç. `android/local.properties` yalnızca bilgisayardaki Flutter/Android SDK yollarını tutar ve Git'e eklenmemelidir. APK/AAB veya Gradle derlemesi bu çalışma sırasında çalıştırılmadı.
+İlk komut eksik Flutter Android host yardımcı dosyalarını ve Gradle Wrapper dosyalarını yerel Flutter SDK ile tamamlar. Ardından Android Studio'da depo kökünü açıp Flutter çalışma yapılandırmasını kullan. APK/AAB üretimi depo kökünden yapılır:
+
+```bash
+flutter build apk --release
+flutter build appbundle --release
+```
+
+`android/local.properties` yalnızca bilgisayardaki Flutter/Android SDK yollarını tutar ve Git'e eklenmemelidir. CI artık eski Kotlin `:app` modülünü değil, Flutter Android uygulamasını analiz eder, test eder ve debug APK olarak derler.
 
 ## Mevcut Flutter mimarisi
 
