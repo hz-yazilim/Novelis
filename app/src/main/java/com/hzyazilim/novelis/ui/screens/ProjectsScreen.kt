@@ -1,5 +1,9 @@
 package com.hzyazilim.novelis.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,10 +74,22 @@ fun ProjectsScreen(
     onProjectClick: (String) -> Unit,
     onNavigateArchived: () -> Unit,
     onNavigateDeleted: () -> Unit,
-    onNavigateSubscription: () -> Unit
+    onNavigateSubscription: () -> Unit,
+    onOpenPdf: (Uri) -> Unit
 ) {
     val projects by repository.observeActiveProjects().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val pdfPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                androidx.compose.ui.platform.LocalContext.current.contentResolver
+                    .takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            onOpenPdf(uri)
+        }
+    }
 
     var showProjectDialog by remember { mutableStateOf(false) }
     var editingProject by remember { mutableStateOf<Project?>(null) }
@@ -90,6 +107,9 @@ fun ProjectsScreen(
                     )
                 },
                 actions = {
+                    TextButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }) {
+                        Text("PDF Aç")
+                    }
                     IconButton(onClick = onNavigateArchived) {
                         Icon(Icons.Outlined.Archive, contentDescription = "Arşiv")
                     }
@@ -160,6 +180,10 @@ fun ProjectsScreen(
                                 showProjectDialog = true
                             }) {
                                 Text("İlk projeni oluştur")
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Button(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }) {
+                                Text("Dosyalardan PDF Aç")
                             }
                         }
                     }
