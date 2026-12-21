@@ -335,11 +335,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Belge düzenlenebilir bölüm olarak içe aktarıldı.')),
         );
-        if (extension == 'pdf' && pdfAsset != null) {
+        final importedPdf = pdfAsset;
+        if (extension == 'pdf' && importedPdf != null) {
           await Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => ImportedPdfScreen(
-                filePath: pdfAsset.path,
+                filePath: importedPdf.path,
                 chapter: chapter,
               ),
             ),
