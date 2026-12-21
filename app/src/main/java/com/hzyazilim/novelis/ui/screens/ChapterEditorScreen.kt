@@ -338,40 +338,72 @@ fun ChapterEditorScreen(
                         IconButton(onClick = {
                             val text = textFieldValue.text
                             val sel = textFieldValue.selection
-                            val newText = text.replaceRange(sel.start, sel.end, "**${sel.getSelectedText(text)}**")
-                            onTextChanged(TextFieldValue(newText, TextRange(sel.start + 2 + sel.length)))
+                            val start = minOf(sel.start, sel.end).coerceIn(0, text.length)
+                            val end = maxOf(sel.start, sel.end).coerceIn(0, text.length)
+                            val selected = text.substring(start, end)
+                            val replacement = "**$selected**"
+                            val updated = text.replaceRange(start, end, replacement)
+                            onTextChanged(TextFieldValue(updated, TextRange(start + replacement.length)))
                         }) {
                             Icon(Icons.Outlined.FormatBold, contentDescription = "Kalın", tint = activeTheme.textColor)
                         }
                         IconButton(onClick = {
                             val text = textFieldValue.text
                             val sel = textFieldValue.selection
-                            val newText = text.replaceRange(sel.start, sel.end, "*${sel.getSelectedText(text)}*")
-                            onTextChanged(TextFieldValue(newText, TextRange(sel.start + 1 + sel.length)))
+                            val start = minOf(sel.start, sel.end).coerceIn(0, text.length)
+                            val end = maxOf(sel.start, sel.end).coerceIn(0, text.length)
+                            val selected = text.substring(start, end)
+                            val replacement = "*$selected*"
+                            val updated = text.replaceRange(start, end, replacement)
+                            onTextChanged(TextFieldValue(updated, TextRange(start + replacement.length)))
                         }) {
                             Icon(Icons.Outlined.FormatItalic, contentDescription = "İtalik", tint = activeTheme.textColor)
                         }
                         IconButton(onClick = {
                             val text = textFieldValue.text
-                            val sel = textFieldValue.selection
-                            val newText = text.replaceRange(sel.start, sel.start, "## ")
-                            onTextChanged(TextFieldValue(newText, TextRange(sel.start + 3)))
+                            val selection = textFieldValue.selection
+                            val start = minOf(selection.start, selection.end).coerceIn(0, text.length)
+                            val end = maxOf(selection.start, selection.end).coerceIn(0, text.length)
+                            val lineStart = text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)).let { it + 1 }
+                            val selectedEnd = if (start == end) start else end
+                            val selectedBlock = text.substring(lineStart, selectedEnd)
+                            val prefixed = selectedBlock.lines().joinToString("\n") { line ->
+                                if (line.startsWith("## ")) line else "## $line"
+                            }
+                            val updated = text.replaceRange(lineStart, selectedEnd, prefixed)
+                            onTextChanged(TextFieldValue(updated, TextRange(lineStart + prefixed.length)))
                         }) {
                             Icon(Icons.Outlined.Title, contentDescription = "Başlık", tint = activeTheme.textColor)
                         }
                         IconButton(onClick = {
                             val text = textFieldValue.text
-                            val sel = textFieldValue.selection
-                            val newText = text.replaceRange(sel.start, sel.start, "> ")
-                            onTextChanged(TextFieldValue(newText, TextRange(sel.start + 2)))
+                            val selection = textFieldValue.selection
+                            val start = minOf(selection.start, selection.end).coerceIn(0, text.length)
+                            val end = maxOf(selection.start, selection.end).coerceIn(0, text.length)
+                            val lineStart = text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)).let { it + 1 }
+                            val selectedEnd = if (start == end) start else end
+                            val selectedBlock = text.substring(lineStart, selectedEnd)
+                            val prefixed = selectedBlock.lines().joinToString("\n") { line ->
+                                if (line.startsWith("> ")) line else "> $line"
+                            }
+                            val updated = text.replaceRange(lineStart, selectedEnd, prefixed)
+                            onTextChanged(TextFieldValue(updated, TextRange(lineStart + prefixed.length)))
                         }) {
                             Icon(Icons.Outlined.FormatQuote, contentDescription = "Alıntı", tint = activeTheme.textColor)
                         }
                         IconButton(onClick = {
                             val text = textFieldValue.text
-                            val sel = textFieldValue.selection
-                            val newText = text.replaceRange(sel.start, sel.start, "- ")
-                            onTextChanged(TextFieldValue(newText, TextRange(sel.start + 2)))
+                            val selection = textFieldValue.selection
+                            val start = minOf(selection.start, selection.end).coerceIn(0, text.length)
+                            val end = maxOf(selection.start, selection.end).coerceIn(0, text.length)
+                            val lineStart = text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)).let { it + 1 }
+                            val selectedEnd = if (start == end) start else end
+                            val selectedBlock = text.substring(lineStart, selectedEnd)
+                            val prefixed = selectedBlock.lines().joinToString("\n") { line ->
+                                if (line.startsWith("- ")) line else "- $line"
+                            }
+                            val updated = text.replaceRange(lineStart, selectedEnd, prefixed)
+                            onTextChanged(TextFieldValue(updated, TextRange(lineStart + prefixed.length)))
                         }) {
                             Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, contentDescription = "Liste", tint = activeTheme.textColor)
                         }
