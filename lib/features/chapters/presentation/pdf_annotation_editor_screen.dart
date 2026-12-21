@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:pdf_annotations/pdf_annotations.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 class PdfAnnotationEditorScreen extends StatefulWidget {
   const PdfAnnotationEditorScreen({super.key, required this.pdfPath});
@@ -37,9 +35,9 @@ class _PdfAnnotationEditorScreenState extends State<PdfAnnotationEditorScreen> {
 
   Future<void> _setMode(EditMode mode) async {
     setState(() => _editMode = mode);
-    await _controller.setEditMode(mode);
+    _controller.setEditMode(mode);
     if (mode == EditMode.text) {
-      await _controller.setFontSize(_fontSize);
+      _controller.setFontSize(_fontSize);
     }
   }
 
@@ -56,6 +54,9 @@ class _PdfAnnotationEditorScreenState extends State<PdfAnnotationEditorScreen> {
       if (bakedPath.isEmpty || !await File(bakedPath).exists()) {
         throw const FileSystemException('Düzenlenmiş PDF dosyası oluşturulamadı.');
       }
+      await File('${widget.pdfPath}.novelis-edited-path')
+          .writeAsString(bakedPath, flush: true);
+      if (!mounted) return;
       Navigator.of(context).pop(bakedPath);
     } catch (error) {
       if (!mounted) return;
@@ -123,17 +124,6 @@ class _PdfAnnotationEditorScreenState extends State<PdfAnnotationEditorScreen> {
     controller.dispose();
   }
 
-  Future<void> _shareNotes() async {
-    final noteFile = File('${widget.pdfPath}.novelis-notes.txt');
-    if (!await noteFile.exists()) {
-      await _showNotes();
-      return;
-    }
-    await Share.shareXFiles(
-      [XFile(noteFile.path)],
-      text: 'Novelis PDF notları',
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +167,8 @@ class _PdfAnnotationEditorScreenState extends State<PdfAnnotationEditorScreen> {
           children: [
             PdfAnnotationsView(
               pdfPath: widget.pdfPath,
+              savedAnnotationsJsonSuffix: '_novelis_annotations.json',
+              bakedPdfSuffix: '_novelis_edited.pdf',
               pdfAnnotationsViewController: _controller,
               startPage: 0,
               initialAnnotationColour: _annotationColor,
