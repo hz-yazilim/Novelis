@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/backend/supabase_config.dart';
+import '../domain/ai_writing_action.dart';
 import '../domain/ai_writing_request.dart';
 import '../domain/ai_writing_result.dart';
 
