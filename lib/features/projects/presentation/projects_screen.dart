@@ -2,7 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:pdfrx/pdfrx.dart';
+import '../../chapters/data/pdf_import_service.dart';
+import '../../chapters/presentation/imported_pdf_screen.dart';
 
 import '../../../core/backend/supabase_auth_service.dart';
 import '../../sync/data/cloud_sync_service.dart';
@@ -47,33 +48,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['pdf'],
-        withData: false,
+        withData: true,
         allowMultiple: false,
       );
       if (!mounted || result == null || result.files.isEmpty) return;
 
       final file = result.files.single;
-      final document = file.path != null
-          ? await PdfDocument.openFile(file.path!)
-          : file.bytes != null && file.bytes!.isNotEmpty
-              ? await PdfDocument.openData(file.bytes!)
-              : throw const FormatException('PDF dosyası okunamadı.');
-      late final String body;
-      try {
-        final pages = <String>[];
-        for (final page in document.pages) {
-          final pageText = (await page.loadText()).fullText.trim();
-          if (pageText.isNotEmpty) pages.add(pageText);
-        }
-        body = pages.join(String.fromCharCode(10) + String.fromCharCode(10));
-      } finally {
-        await document.dispose();
-      }
-      if (body.trim().isEmpty) {
-        throw const FormatException(
-          'Bu PDF seçilebilir metin içermiyor. Taranmış PDF için OCR desteği gerekir.',
-        );
-      }
+      final pdfAsset = await PdfImportService().importFile(file);
+      final body = pdfAsset.text;
 
       final fileName = file.name;
       final fileTitle = fileName.toLowerCase().endsWith('.pdf')
@@ -160,7 +142,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       _reload();
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => ChapterEditorScreen(chapter: chapter),
+          builder: (_) => ImportedPdfScreen(
+            filePath: pdfAsset.path,
+            chapter: chapter,
+          ),
         ),
       );
       if (mounted) _reload();
