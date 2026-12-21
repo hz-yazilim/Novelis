@@ -14,7 +14,6 @@ import '../domain/project.dart';
 import 'archived_projects_screen.dart';
 import 'deleted_projects_screen.dart';
 import '../../chapters/data/chapter_repository.dart';
-import '../../chapters/presentation/chapter_editor_screen.dart';
 import '../../chapters/presentation/project_detail_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
