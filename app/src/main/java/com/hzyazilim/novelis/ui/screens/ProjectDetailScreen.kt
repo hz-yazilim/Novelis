@@ -200,13 +200,20 @@ fun ProjectDetailScreen(
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text("Kitap araçları", fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }) { Text("PDF Aç") }
-                                if (currentProject.type == ProjectType.FICTION) {
-                                    TextButton(onClick = { onNavigateCharacters(projectId) }) { Text("Karakterler") }
-                                    TextButton(onClick = { onNavigateStoryMemory(projectId) }) { Text("Dünya / Kurgu") }
-                                } else {
-                                    TextButton(onClick = { onNavigateSources(projectId) }) { Text("Kaynakça") }
+                            Button(
+                                onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Telefon dosyalarından PDF aç") }
+                            if (currentProject.type == ProjectType.FICTION) {
+                                TextButton(onClick = { onNavigateCharacters(projectId) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Karakterleri yönet")
+                                }
+                                TextButton(onClick = { onNavigateStoryMemory(projectId) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Dünya ve kurgu hafızası")
+                                }
+                            } else {
+                                TextButton(onClick = { onNavigateSources(projectId) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Kaynakça ve referanslar")
                                 }
                             }
                         }
