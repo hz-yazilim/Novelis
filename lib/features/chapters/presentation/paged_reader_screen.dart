@@ -324,13 +324,17 @@ class _PagedReaderScreenState extends State<PagedReaderScreen> {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
           if (_chapters.isEmpty) {
             return const Center(child: Text('Bu kitapta henüz bölüm yok.'));
           }
           final maxWidth = math.max(0.0, constraints.maxWidth - 28);
-          final maxHeight = math.max(0.0, constraints.maxHeight - 100);
+          // Reserve enough room for the page controls and slider. SafeArea keeps
+          // the entire control strip above Android's gesture/navigation bar.
+          final maxHeight = math.max(0.0, constraints.maxHeight - 132);
           final pageWidth = math.min(
             560.0,
             math.min(maxWidth, maxHeight * _pageSize.ratio),
@@ -466,7 +470,8 @@ class _PagedReaderScreenState extends State<PagedReaderScreen> {
               ),
             ],
           );
-        },
+          },
+        ),
       ),
     );
   }
