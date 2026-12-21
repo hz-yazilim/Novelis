@@ -330,10 +330,12 @@ fun ChapterEditorScreen(
                         placeholder = { Text("Örn. Sahnenin gerilimini artır...") },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (isGenerating) {
-                        Spacer(Modifier.height(16.dp))
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "AI servisi bu Android sürümüne henüz bağlanmadığı için öneri üretimi kullanılamıyor. Sahte veya örnek metin göstermiyorum.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     generatedText?.let { gen ->
                         Spacer(Modifier.height(16.dp))
                         Text("AI Önerisi:", fontWeight = FontWeight.Bold)
@@ -343,31 +345,8 @@ fun ChapterEditorScreen(
                 }
             },
             confirmButton = {
-                if (generatedText == null) {
-                    TextButton(
-                        onClick = {
-                            isGenerating = true
-                            scope.launch {
-                                delay(1200)
-                                isGenerating = false
-                                generatedText = "Devam eden sahnede karakter bir an duraksadı. Rüzgarın sesi pencereyi tıkırdatırken, masadaki eski defteri yavaşça açtı."
-                            }
-                        },
-                        enabled = !isGenerating
-                    ) {
-                        Text("Öneri oluştur")
-                    }
-                } else {
-                    TextButton(
-                        onClick = {
-                            val currentText = textFieldValue.text
-                            val updated = if (currentText.isBlank()) generatedText!! else "$currentText\n\n${generatedText!!}"
-                            onTextChanged(TextFieldValue(updated, TextRange(updated.length)))
-                            showAiAssistantDialog = false
-                        }
-                    ) {
-                        Text("Metne ekle")
-                    }
+                TextButton(onClick = { showAiAssistantDialog = false }) {
+                    Text("Kapat")
                 }
             },
             dismissButton = {
