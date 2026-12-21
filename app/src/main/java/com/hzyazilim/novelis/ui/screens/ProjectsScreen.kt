@@ -1,9 +1,5 @@
 package com.hzyazilim.novelis.ui.screens
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -24,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MenuBook
@@ -32,7 +29,6 @@ import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,22 +71,10 @@ fun ProjectsScreen(
     onNavigateArchived: () -> Unit,
     onNavigateDeleted: () -> Unit,
     onNavigateSubscription: () -> Unit,
-    onOpenPdf: (Uri) -> Unit
+    onNavigateAiSettings: () -> Unit = {}
 ) {
     val projects by repository.observeActiveProjects().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val pdfPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver
-                    .takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            onOpenPdf(uri)
-        }
-    }
 
     var showProjectDialog by remember { mutableStateOf(false) }
     var editingProject by remember { mutableStateOf<Project?>(null) }
@@ -108,8 +92,8 @@ fun ProjectsScreen(
                     )
                 },
                 actions = {
-                    TextButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }) {
-                        Text("PDF Aç")
+                    IconButton(onClick = onNavigateAiSettings) {
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = "AI Ayarları")
                     }
                     IconButton(onClick = onNavigateArchived) {
                         Icon(Icons.Outlined.Archive, contentDescription = "Arşiv")
@@ -181,10 +165,6 @@ fun ProjectsScreen(
                                 showProjectDialog = true
                             }) {
                                 Text("İlk projeni oluştur")
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            Button(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }) {
-                                Text("Dosyalardan PDF Aç")
                             }
                         }
                     }

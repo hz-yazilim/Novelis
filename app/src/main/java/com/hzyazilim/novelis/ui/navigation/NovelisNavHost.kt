@@ -1,7 +1,5 @@
 package com.hzyazilim.novelis.ui.navigation
 
-import android.net.Uri
-
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -9,13 +7,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.hzyazilim.novelis.core.ai.repository.AiRepository
+import com.hzyazilim.novelis.core.preferences.EditorPreferencesRepository
 import com.hzyazilim.novelis.domain.repository.NovelisRepository
+import com.hzyazilim.novelis.ui.screens.AiSettingsScreen
 import com.hzyazilim.novelis.ui.screens.ArchivedProjectsScreen
 import com.hzyazilim.novelis.ui.screens.ChapterEditorScreen
 import com.hzyazilim.novelis.ui.screens.CharactersScreen
 import com.hzyazilim.novelis.ui.screens.DeletedProjectsScreen
 import com.hzyazilim.novelis.ui.screens.ProjectDetailScreen
-import com.hzyazilim.novelis.ui.screens.PdfViewerScreen
 import com.hzyazilim.novelis.ui.screens.ProjectsScreen
 import com.hzyazilim.novelis.ui.screens.RevisionHistoryScreen
 import com.hzyazilim.novelis.ui.screens.SourcesScreen
@@ -25,6 +25,8 @@ import com.hzyazilim.novelis.ui.screens.SubscriptionScreen
 @Composable
 fun NovelisNavHost(
     repository: NovelisRepository,
+    aiRepository: AiRepository,
+    editorPreferencesRepository: EditorPreferencesRepository,
     navController: NavHostController = rememberNavController()
 ) {
     NavHost(
@@ -46,10 +48,16 @@ fun NovelisNavHost(
                 onNavigateSubscription = {
                     navController.navigate("subscription")
                 },
-                onOpenPdf = { uri ->
-                    navController.currentBackStackEntry?.savedStateHandle?.set("selected_pdf_uri", uri.toString())
-                    navController.navigate("pdf_viewer")
+                onNavigateAiSettings = {
+                    navController.navigate("ai_settings")
                 }
+            )
+        }
+
+        composable("ai_settings") {
+            AiSettingsScreen(
+                aiRepository = aiRepository,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -74,17 +82,6 @@ fun NovelisNavHost(
             SubscriptionScreen(
                 onBack = { navController.popBackStack() }
             )
-        }
-
-        composable("pdf_viewer") {
-            val uriString = navController.previousBackStackEntry
-                ?.savedStateHandle?.get<String>("selected_pdf_uri")
-            if (uriString != null) {
-                PdfViewerScreen(
-                    documentUri = Uri.parse(uriString),
-                    onBack = { navController.popBackStack() }
-                )
-            }
         }
 
         composable(
@@ -119,9 +116,14 @@ fun NovelisNavHost(
             ChapterEditorScreen(
                 chapterId = chapterId,
                 repository = repository,
+                aiRepository = aiRepository,
+                editorPreferencesRepository = editorPreferencesRepository,
                 onBack = { navController.popBackStack() },
                 onNavigateRevisionHistory = { chId ->
                     navController.navigate("revision_history/$chId")
+                },
+                onNavigateAiSettings = {
+                    navController.navigate("ai_settings")
                 }
             )
         }

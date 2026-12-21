@@ -9,10 +9,18 @@ import com.hzyazilim.novelis.ui.theme.NovelisTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val repository = (application as NovelisApplication).repository
+        val app = application as NovelisApplication
+        val repository = app.repository
+        val aiRepository = app.aiRepository
+        val editorPreferencesRepository = app.editorPreferencesRepository
+
         setContent {
             NovelisTheme {
-                NovelisNavHost(repository = repository)
+                NovelisNavHost(
+                    repository = repository,
+                    aiRepository = aiRepository,
+                    editorPreferencesRepository = editorPreferencesRepository
+                )
             }
         }
     }
